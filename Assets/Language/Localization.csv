@@ -1,0 +1,30 @@
+﻿Key,zh-TW,en
+menu_title,選單,Menu
+menu_settings,設定,Settings
+menu_stats,統計,Statistics
+menu_exit,退出,Exit
+settings_title,設定,Settings
+settings_master,主音量,Master
+settings_music,音樂,Music
+settings_sfx,音效,SFX
+settings_mute,靜音,Mute
+settings_language,語言,Language
+settings_lefthand,左手慣用模式,Left-Handed Mode
+settings_gravity,介面套用重力,UI Gravity
+settings_reset,恢復預設,Reset
+settings_back,返回,Back
+stats_title,統計,Statistics
+stats_total_caught,你共釣起 {0} 隻魚,You've caught {0} fish
+stats_name_tag,名稱,Name
+stats_quantity_tag,釣起次數,Fish Caught
+stats_weight_tag,最大重量,Max Weight
+stats_back,返回,Back
+name_loachchen,沉泥鰍,Loach Chen
+name_seaperchhuang,黃結鱸,Seaperch Huang
+name_aktopuses,辰雁章,Aktopuses
+name_salamanderchang,長夾蠑,Salamander Chang
+name_marlinchen,澄魚旗,Marlin Chen
+name_sauryyee,秋刃漪,Saury Yee
+name_qinwhalemad,鯨寒鳴,Qin Whale Mad
+name_stingrayhung,燈金魟,Stingray Hung
+name_chasm,章弒冥,CHASM
