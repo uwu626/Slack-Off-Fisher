@@ -5185,27 +5185,43 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   leftGripAction:
-    m_UseReference: 1
+    m_UseReference: 0
     m_Action:
       m_Name: Left Grip
-      m_Type: 0
-      m_ExpectedControlType: 
+      m_Type: 1
+      m_ExpectedControlType: Button
       m_Id: 24eba7f2-5831-4520-a670-b5dddae67239
       m_Processors: 
       m_Interactions: 
-      m_SingletonActionBindings: []
+      m_SingletonActionBindings:
+      - m_Name: 
+        m_Id: 59851138-dd61-4e23-88ab-bedc1b334062
+        m_Path: <XRController>{LeftHand}/primaryButton
+        m_Interactions: 
+        m_Processors: 
+        m_Groups: 
+        m_Action: Left Grip
+        m_Flags: 0
       m_Flags: 0
     m_Reference: {fileID: -6131295136447488360, guid: c348712bda248c246b8c49b3db54643f, type: 3}
   rightGripAction:
-    m_UseReference: 1
+    m_UseReference: 0
     m_Action:
       m_Name: Right Grip
-      m_Type: 0
-      m_ExpectedControlType: 
+      m_Type: 1
+      m_ExpectedControlType: Button
       m_Id: 4b012d6c-da04-4efa-a420-53bb57ab9a42
       m_Processors: 
       m_Interactions: 
-      m_SingletonActionBindings: []
+      m_SingletonActionBindings:
+      - m_Name: 
+        m_Id: c61d7f86-7654-4233-a38a-4148db94393f
+        m_Path: <XRController>{RightHand}/primaryButton
+        m_Interactions: 
+        m_Processors: 
+        m_Groups: 
+        m_Action: Right Grip
+        m_Flags: 0
       m_Flags: 0
     m_Reference: {fileID: 187161793506945269, guid: c348712bda248c246b8c49b3db54643f, type: 3}
   leftTriggerAction:
@@ -5232,7 +5248,7 @@ MonoBehaviour:
       m_SingletonActionBindings: []
       m_Flags: 0
     m_Reference: {fileID: 83097790271614945, guid: c348712bda248c246b8c49b3db54643f, type: 3}
-  holdDurationToOpen: 0.35
+  holdDurationToOpen: 0
   pressThreshold: 0.6
   interactionManager: {fileID: 535093314}
   leftRayInteractor: {fileID: 175539726}
@@ -6744,11 +6760,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2631484612716449249}
   - {fileID: 349691904977350389}
   - {fileID: 2153480186710859518}
-  - {fileID: 3196067269453603226}
-  - {fileID: 4490839953947984075}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!224 &1407852629165521785
@@ -11242,7 +11255,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 65efdfae1bbb7b94a90639a3fed168a2, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f5afa060a2f89f94a95caeb0ac22ffa6, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -11784,11 +11797,11 @@ Transform:
   m_GameObject: {fileID: 1302887583019264426}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1.8814487, y: 0.6955259, z: 2.3225126}
+  m_LocalPosition: {x: -1.9470277, y: 1.7888129, z: -3.1906939}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1399733515711577048}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2632286235797154366
 GameObject:
@@ -13535,6 +13548,7 @@ GameObject:
   - component: {fileID: 3938182290104548516}
   - component: {fileID: 2839060430865148965}
   - component: {fileID: 3679376586847577945}
+  - component: {fileID: 5804194231384622539}
   m_Layer: 5
   m_Name: Exit_Button
   m_TagString: Untagged
@@ -14574,11 +14588,11 @@ Transform:
   m_GameObject: {fileID: 1736871332711393515}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.586579, y: -0.134287, z: -3.638794}
+  m_LocalPosition: {x: 0.521, y: 0.959, z: -9.152}
   m_LocalScale: {x: 0.2, y: 1, z: 0.2}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1399733515711577048}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &3199969223623262301
 MonoBehaviour:
@@ -16664,7 +16678,19 @@ MonoBehaviour:
       m_Calls: []
   onStrikeComplete:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 5804194231384622539}
+        m_TargetAssemblyTypeName: QuitGameButton, Assembly-CSharp
+        m_MethodName: QuitGame
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   uiLocker: {fileID: 541387589387088368}
   animationCallback: {fileID: 0}
   onTrackedAnimationComplete:
@@ -19502,11 +19528,11 @@ Transform:
   m_GameObject: {fileID: 2339218911885798039}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.065579, y: -1.393287, z: -4.4867935}
+  m_LocalPosition: {x: 0, y: -0.29999995, z: -10}
   m_LocalScale: {x: 5, y: 1, z: 5}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1399733515711577048}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4503978392437731956
 MonoBehaviour:
@@ -24154,6 +24180,19 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -220}
   m_SizeDelta: {x: 500, y: 150}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &5804194231384622539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2964985096745602991}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1103ac40066b5d847be032a7b6e1e4e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  saveBeforeQuit: 1
 --- !u!1 &5810783474830162664
 GameObject:
   m_ObjectHideFlags: 0
@@ -36168,4 +36207,7 @@ SceneRoots:
   - {fileID: 1204129779}
   - {fileID: 939629241}
   - {fileID: 1056774752}
+  - {fileID: 2631484612716449249}
   - {fileID: 1399733515711577048}
+  - {fileID: 3196067269453603226}
+  - {fileID: 4490839953947984075}

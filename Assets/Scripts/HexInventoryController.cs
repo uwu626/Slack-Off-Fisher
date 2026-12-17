@@ -6,14 +6,14 @@ using UnityEngine.XR.Interaction.Toolkit;
 
 public class HexInventoryController : MonoBehaviour
 {
-    [Header("按鍵輸入設定（可自訂為左右手 Grip 中指板機）")]
-    [SerializeField] private InputActionProperty leftGripAction;
-    [SerializeField] private InputActionProperty rightGripAction;
+    [Header("按鍵輸入設定（預設左手 X / 右手 A 開啟，食指板機點擊）")]
+    [SerializeField] private InputActionProperty leftGripAction;    // 綁定左手 X (primaryButton)
+    [SerializeField] private InputActionProperty rightGripAction;   // 綁定右手 A (primaryButton)
     [SerializeField] private InputActionProperty leftTriggerAction;
     [SerializeField] private InputActionProperty rightTriggerAction;
 
-    [Tooltip("長按中指板機幾秒後叫出物品欄")]
-    [SerializeField] private float holdDurationToOpen = 0.35f;
+    [Tooltip("按住幾秒後叫出物品欄（設為 0 即按住立刻開啟）")]
+    [SerializeField] private float holdDurationToOpen = 0f;
     [Range(0.1f, 1f)]
     [SerializeField] private float pressThreshold = 0.6f;
 
@@ -163,7 +163,7 @@ public class HexInventoryController : MonoBehaviour
             if (leftGrip && !leftSuppressUntilRelease)
             {
                 leftHoldTimer += Time.unscaledDeltaTime;
-                if (leftHoldTimer >= holdDurationToOpen)
+                if (holdDurationToOpen <= 0f || leftHoldTimer >= holdDurationToOpen)
                 {
                     OpenInventory(true);
                 }
@@ -173,15 +173,15 @@ public class HexInventoryController : MonoBehaviour
                 leftHoldTimer = 0f;
             }
 
-            if (rightGrip && !rightSuppressUntilRelease)
+            if (!isOpen && rightGrip && !rightSuppressUntilRelease)
             {
                 rightHoldTimer += Time.unscaledDeltaTime;
-                if (rightHoldTimer >= holdDurationToOpen)
+                if (holdDurationToOpen <= 0f || rightHoldTimer >= holdDurationToOpen)
                 {
                     OpenInventory(false);
                 }
             }
-            else
+            else if (!rightGrip || rightSuppressUntilRelease)
             {
                 rightHoldTimer = 0f;
             }
@@ -208,8 +208,13 @@ public class HexInventoryController : MonoBehaviour
 
     private bool IsActionPressed(InputActionProperty actionProp)
     {
-        if (actionProp.action == null) return false;
-        return actionProp.action.ReadValue<float>() >= pressThreshold;
+        InputAction action = actionProp.action;
+        if (action == null) return false;
+
+        if (action.type == InputActionType.Button)
+            return action.IsPressed();
+
+        return action.ReadValue<float>() >= pressThreshold;
     }
 
     private void OpenInventory(bool isLeftHand)
