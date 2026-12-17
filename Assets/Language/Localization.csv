@@ -19,6 +19,11 @@ stats_name_tag,名稱,Name
 stats_quantity_tag,釣起次數,Fish Caught
 stats_weight_tag,最大重量,Max Weight
 stats_back,返回,Back
+field_guide_title,圖鑑,Field Guide
+rarity_common,普通,Common
+rarity_rare,稀有,Rare
+rarity_epic,史詩,Epic
+rarity_legendary,傳奇,Legendary
 name_loachchen,沉泥鰍,Loach Chen
 name_seaperchhuang,黃結鱸,Seaperch Huang
 name_aktopuses,辰雁章,Aktopuses
