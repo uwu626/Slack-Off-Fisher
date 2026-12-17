@@ -27,6 +27,10 @@ public class FishData : ScriptableObject
     public string displayName = "小丑魚";    // 顯示給玩家看的名字
     public Rarity rarity = Rarity.Common;
 
+    [Header("重量範圍（公斤）：抓到時在範圍內隨機，取到小數點後兩位")]
+    public float minWeight = 0.1f;
+    public float maxWeight = 1f;
+
     [Header("外觀（同稀有度共用模型，靠材質區分）")]
     public Material material;
     public Sprite icon;                      // 背包、圖鑑用的圖示
@@ -34,4 +38,12 @@ public class FishData : ScriptableObject
     [Header("經濟與圖鑑")]
     public int sellPrice = 10;
     [TextArea(2, 4)] public string description = "圖鑑介紹文字";
+
+    // 抽一個這隻魚的重量（公斤），四捨五入到小數點後兩位
+    public float RollWeight()
+    {
+        float lo = Mathf.Min(minWeight, maxWeight);
+        float hi = Mathf.Max(minWeight, maxWeight);
+        return Mathf.Round(Random.Range(lo, hi) * 100f) / 100f;
+    }
 }

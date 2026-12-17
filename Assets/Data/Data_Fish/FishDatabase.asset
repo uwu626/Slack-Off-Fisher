@@ -18,5 +18,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ceb4f66fe2a3add40bdf15b67a0c84c5, type: 2}
   - {fileID: 11400000, guid: 59daca425f5f26540859546f4a084afd, type: 2}
   fishes:
-  - {fileID: 11400000, guid: 9e7a44ba0b1603442af8f017229e6e8b, type: 2}
-  - {fileID: 11400000, guid: ee33ef63afa223341a5af2af01f98047, type: 2}
+  - {fileID: 11400000, guid: 260f5c218e7a4322b019cb17755383ee, type: 2}
+  - {fileID: 11400000, guid: 55a7cf7a0dfc4047bebb0ffcd6a59e9a, type: 2}
+  - {fileID: 11400000, guid: 11a493f655734713ad20cbbec326911e, type: 2}
+  - {fileID: 11400000, guid: 42bca814014d42ada8850c9bade4723e, type: 2}
+  - {fileID: 11400000, guid: a6ff3b5873d44375b7548de557858029, type: 2}
+  - {fileID: 11400000, guid: 8e7061c7204f49daa097d16ca3299f6b, type: 2}
+  - {fileID: 11400000, guid: 71029e6f51794899b8b742b961f9a560, type: 2}
+  - {fileID: 11400000, guid: 433ce933ea434b67b4574bf11face330, type: 2}
+  - {fileID: 11400000, guid: 94144e879a9943018d55a4579f117733, type: 2}
