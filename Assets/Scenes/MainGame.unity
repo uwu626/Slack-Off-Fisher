@@ -593,7 +593,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 500, y: 500, z: 500}
+  m_LocalScale: {x: 200, y: 200, z: 200}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
@@ -3253,7 +3253,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Aktopuses
+  m_text: "\u8FB0\u96C1\u7AE0"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -3556,7 +3556,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Saury Yee
+  m_text: "\u79CB\u5203\u6F2A"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -3856,7 +3856,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &685888132235934847
 GameObject:
   m_ObjectHideFlags: 0
@@ -4155,7 +4155,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Epic
+  m_text: "\u53F2\u8A69"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -4566,7 +4566,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Rare
+  m_text: "\u7A00\u6709"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -7371,7 +7371,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Common
+  m_text: "\u666E\u901A"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -9052,7 +9052,7 @@ RectTransform:
   m_GameObject: {fileID: 2188784934777487839}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1077672634296121329}
@@ -9675,7 +9675,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Qin Whale Mad
+  m_text: "\u9BE8\u5BD2\u9CF4"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -10424,7 +10424,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!222 &2189680679148015097
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10544,7 +10544,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Stingray Hung
+  m_text: "\u71C8\u91D1\u9B5F"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -11678,7 +11678,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f5afa060a2f89f94a95caeb0ac22ffa6, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 65efdfae1bbb7b94a90639a3fed168a2, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -12467,7 +12467,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Rare
+  m_text: "\u7A00\u6709"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -12806,7 +12806,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Loach Chen
+  m_text: "\u6C89\u6CE5\u9C0D"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -13233,7 +13233,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Seaperch Huang
+  m_text: "\u9EC3\u7D50\u9C78"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -16074,7 +16074,7 @@ MonoBehaviour:
   onValueChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_IsOn: 1
+  m_IsOn: 0
 --- !u!1 &3428074768828460378
 GameObject:
   m_ObjectHideFlags: 0
@@ -21974,7 +21974,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Legendary
+  m_text: "\u50B3\u5947"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -23404,7 +23404,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Epic
+  m_text: "\u53F2\u8A69"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -24872,7 +24872,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Marlin Chen
+  m_text: "\u6F84\u9B5A\u65D7"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -25140,7 +25140,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Common
+  m_text: "\u666E\u901A"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -30652,7 +30652,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Rare
+  m_text: "\u7A00\u6709"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -31993,7 +31993,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: CHASM
+  m_text: "\u7AE0\u5F12\u51A5"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -33014,7 +33014,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Common
+  m_text: "\u666E\u901A"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -33510,7 +33510,7 @@ RectTransform:
   m_GameObject: {fileID: 685298780515228847}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1837494396464353258}
@@ -34380,7 +34380,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Salamander Chang
+  m_text: "\u9577\u593E\u8811"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
