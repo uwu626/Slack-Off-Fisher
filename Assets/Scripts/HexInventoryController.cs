@@ -1,3 +1,4 @@
+using UnityEngine.Events;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -43,6 +44,16 @@ public class HexInventoryController : MonoBehaviour
     [SerializeField] private Vector3 menuRotationOffset = Vector3.zero;
     [SerializeField] private string menuAppearState = "Appear";
     [SerializeField] private string menuDisappearState = "Disappear";
+
+    [Header("選單收回／重開重置設定（保留翻頁中可收回，重開回歸主頁）")]
+    [Tooltip("拖入 Menu_System 下的 Menu_Canva 的 CanvasGroup")]
+    [SerializeField] private CanvasGroup menuMainCanvasGroup;
+    [Tooltip("拖入 Settings_Canva 與 Statistics_Canva")]
+    [SerializeField] private GameObject[] menuSubPages;
+    [Tooltip("勾選：子頁面以 SetActive(false) 隱藏；取消勾選：改將子頁面 CanvasGroup Alpha 歸零")]
+    [SerializeField] private bool hideSubPagesWithSetActive = true;
+    [Tooltip("掛入 UIInteractionLocker 或翻頁控制腳本的重置／解鎖函式（重開動畫播完後執行）")]
+    [SerializeField] private UnityEvent onMenuReset;
 
     [Header("圖鑑（右下）召喚與動畫設定")]
     [SerializeField] private GameObject fieldGuideProp;
@@ -376,9 +387,11 @@ public class HexInventoryController : MonoBehaviour
 
         if (show)
         {
+            HideMenuSubPages(); // 拿出前先清除殘留子頁面，避免 Take_Out 途中閃現
             PlacePropInPlayerGaze(menuProp.transform, menuRotationOffset);
             menuProp.SetActive(true);
             yield return WaitForAnimatorState(menuAnimator, menuAppearState);
+            UnlockAndResetMainMenu(); // 播完拿出動畫後才解鎖主選單並重置旗標
             isMenuOut = true;
         }
         else
@@ -386,10 +399,46 @@ public class HexInventoryController : MonoBehaviour
             ForceReleasePropIfHeld(menuProp);
             yield return WaitForAnimatorState(menuAnimator, menuDisappearState);
             menuProp.SetActive(false);
+            HideMenuSubPages();
             isMenuOut = false;
         }
 
         isMenuAnimating = false;
+    }
+
+    private void HideMenuSubPages()
+    {
+        if (menuSubPages == null) return;
+
+        foreach (GameObject page in menuSubPages)
+        {
+            if (page == null) continue;
+
+            if (hideSubPagesWithSetActive)
+            {
+                page.SetActive(false);
+            }
+            else if (page.TryGetComponent(out CanvasGroup cg))
+            {
+                cg.alpha = 0f;
+                cg.interactable = false;
+                cg.blocksRaycasts = false;
+            }
+        }
+    }
+
+    private void UnlockAndResetMainMenu()
+    {
+        HideMenuSubPages();
+
+        if (menuMainCanvasGroup != null)
+        {
+            menuMainCanvasGroup.alpha = 1f;
+            menuMainCanvasGroup.interactable = true;
+            menuMainCanvasGroup.blocksRaycasts = true;
+        }
+
+        onMenuReset?.Invoke();
     }
 
     // --- 圖鑑召喚（Appear -> open）與收起（close -> Disappear）序列 ---

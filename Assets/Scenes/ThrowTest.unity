@@ -5342,6 +5342,14 @@ MonoBehaviour:
   menuRotationOffset: {x: 0, y: 0, z: 0}
   menuAppearState: Take_Out
   menuDisappearState: Put_Back
+  menuMainCanvasGroup: {fileID: 5880631522929719450}
+  menuSubPages:
+  - {fileID: 1643735263355968262}
+  - {fileID: 5240735480011628261}
+  hideSubPagesWithSetActive: 1
+  onMenuReset:
+    m_PersistentCalls:
+      m_Calls: []
   fieldGuideProp: {fileID: 7517503320620777011}
   fieldGuideAnimator: {fileID: 1888646403451856926}
   guideRotationOffset: {x: 0, y: 90, z: 0}
@@ -11307,7 +11315,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f5afa060a2f89f94a95caeb0ac22ffa6, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f946e5d89499ea54a87f0dfab13d8bbd, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -13542,7 +13550,7 @@ MonoBehaviour:
   m_MinValue: 0
   m_MaxValue: 1
   m_WholeNumbers: 0
-  m_Value: 0.8
+  m_Value: 0.6255794
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
