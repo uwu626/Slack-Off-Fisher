@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -25,6 +26,15 @@ public class GameSaveData
 
     [Header("物品欄（僅存 4 個一般物品格，不含選單與圖鑑快捷格）")]
     public string[] inventorySlotIds = new string[4] { "", "", "", "" }; // 4 個一般物品格的道具 ID（空字串代表空格）
+
+    [Header("武器與道具（A8 WeaponInventory 使用）")]
+    public List<string> ownedToolIds = new List<string>();   // 已購買的武器 ID（魚叉是預設武器，不存）
+    public int bossSummonItemCount = 0;                      // Boss 召喚道具數量
+    public string equippedToolId = "";                       // 目前手上的武器 ID（空字串 = 空手）
+
+    [Header("玩家狀態與進度")]
+    public float playerHealth = -1f;                         // 目前血量（-1 = 還沒存過，用滿血）
+    public bool bossDefeated = false;                        // Boss 是否打倒過
 
     [Header("各魚種釣獲數量")]
     public int loachChenCount = 0;              // 沉泥鰍釣獲數量
@@ -69,6 +79,9 @@ public class GameSaveManager : MonoBehaviour
     [Header("存檔檔案設定")]
     [SerializeField] private string saveFileName = "game_save.json";  // 存檔檔名
     [SerializeField] private bool loadOnAwake = true;                 // 啟動時自動讀檔
+    [Tooltip("勾選：每次開始遊戲都從頭來（金錢、武器、Boss 道具、圖鑑、統計全部歸 0，存檔會被刪掉）\n" +
+             "語言、音量等設定不受影響（存在 PlayerPrefs）")]
+    [SerializeField] private bool resetProgressOnStart = true;
     [SerializeField] private bool autoSaveOnQuit = true;              // 關閉遊戲時自動存檔
     [SerializeField] private bool trackPlayTime = true;               // 是否累計遊玩時間
 
@@ -131,7 +144,12 @@ public class GameSaveManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        if (loadOnAwake)
+        if (resetProgressOnStart)
+        {
+            ResetSaveData();
+            Debug.Log("[GameSaveManager] 每次開始都歸 0：已重置所有進度");
+        }
+        else if (loadOnAwake)
         {
             LoadGame();
         }
@@ -314,6 +332,21 @@ public class GameSaveManager : MonoBehaviour
         OnMoneyChanged?.Invoke(data.playerMoney);
     }
 
+    // --- 武器擁有狀態（A8 WeaponInventory 使用） ---
+
+    public bool HasTool(string toolId)
+    {
+        EnsureDataIntegrity();
+        return !string.IsNullOrEmpty(toolId) && data.ownedToolIds.Contains(toolId);
+    }
+
+    public void AddTool(string toolId)
+    {
+        EnsureDataIntegrity();
+        if (string.IsNullOrEmpty(toolId) || data.ownedToolIds.Contains(toolId)) return;
+        data.ownedToolIds.Add(toolId);
+    }
+
     public bool TrySpendMoney(int amount)
     {
         if (amount <= 0) return true;
@@ -453,6 +486,11 @@ public class GameSaveManager : MonoBehaviour
         if (data == null)
         {
             data = new GameSaveData();
+        }
+
+        if (data.ownedToolIds == null)
+        {
+            data.ownedToolIds = new List<string>();
         }
 
         if (data.inventorySlotIds == null || data.inventorySlotIds.Length != GENERAL_SLOT_COUNT)

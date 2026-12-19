@@ -13,10 +13,14 @@ MonoBehaviour:
   m_Name: Fish_SalamanderChang
   m_EditorClassIdentifier: 
   fishId: salamander_chang
-  displayName: "\u9577\u593e\u8811"
+  displayName: "\u9577\u593E\u8811"
   rarity: 1
   minWeight: 0.1
   maxWeight: 0.3
+  modelPrefab: {fileID: 4338874452912386273, guid: eea7e7acb4b3c2d44b1289de7cea711a, type: 3}
+  modelScale: 0.6
+  modelYawOffset: 0
+  rewardMultiplier: 1500
   material: {fileID: 0}
   icon: {fileID: 21300000, guid: a5baf6b605670844dabd119e40722750, type: 3}
   sellPrice: 30

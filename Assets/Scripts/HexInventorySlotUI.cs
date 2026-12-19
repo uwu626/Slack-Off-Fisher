@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -40,6 +41,10 @@ public class HexInventorySlotUI : MonoBehaviour
     private float popOutDistance = 16f;
     private bool isHovered;
 
+    // 沒有縮圖的物品（例如武器）在格子裡顯示名字；有縮圖就顯示縮圖
+    private TextMeshProUGUI nameLabel;
+    private static TMP_FontAsset s_LabelFont;
+
     public InventorySlotType SlotType => slotType;
     public bool IsShortcutSlot => slotType == InventorySlotType.MenuShortcut || slotType == InventorySlotType.FieldGuideShortcut;
     public bool HasItem => slotType == InventorySlotType.ItemSlot &&
@@ -49,6 +54,9 @@ public class HexInventorySlotUI : MonoBehaviour
     public string StoredItemId => storedItemId;
     public string StoredItemName => storedItemName;
     public Sprite StoredIcon => storedIcon;
+
+    private void OnEnable() { SettingsManager.OnLanguageChanged += RefreshNameLabel; RefreshNameLabel(); }
+    private void OnDisable() { SettingsManager.OnLanguageChanged -= RefreshNameLabel; }
 
     private void Awake()
     {
@@ -187,5 +195,45 @@ public class HexInventorySlotUI : MonoBehaviour
 
         iconImage.sprite = storedIcon;
         iconImage.enabled = HasItem && storedIcon != null;
+        RefreshNameLabel();
+    }
+
+    private void RefreshNameLabel()
+    {
+        bool show = HasItem && storedIcon == null && !string.IsNullOrEmpty(storedItemName);
+        if (!show)
+        {
+            if (nameLabel != null) nameLabel.gameObject.SetActive(false);
+            return;
+        }
+        if (!Application.isPlaying) return;   // 編輯器 OnValidate 時不要生物件
+
+        if (nameLabel == null)
+        {
+            // 放在 Icon 底下：Icon 已經轉正（抵銷梯形的旋轉），文字就會是正的
+            Transform parent = iconImage != null ? iconImage.transform : transform;
+            var go = new GameObject("ItemNameLabel", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            Vector2 size = parent is RectTransform prt ? prt.rect.size : new Vector2(40f, 40f);
+            rt.sizeDelta = new Vector2(Mathf.Max(size.x * 1.6f, 30f), Mathf.Max(size.y, 16f));
+            rt.anchoredPosition = Vector2.zero;
+
+            nameLabel = go.AddComponent<TextMeshProUGUI>();
+            if (s_LabelFont == null) s_LabelFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/SourceHanSerif-Medium SDF");
+            if (s_LabelFont != null) nameLabel.font = s_LabelFont;
+            nameLabel.alignment = TextAlignmentOptions.Center;
+            nameLabel.enableAutoSizing = true;
+            nameLabel.fontSizeMin = 4f;
+            nameLabel.fontSizeMax = 24f;
+            nameLabel.fontStyle = FontStyles.Bold;
+            nameLabel.color = new Color(0.15f, 0.12f, 0.1f, 1f);
+            nameLabel.raycastTarget = false;
+            nameLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+        // 名字跟著選單語言：用物品 ID 去語言表查（武器 ID harpoon → name_harpoon），查不到就用存進來時的名字
+        nameLabel.text = string.IsNullOrEmpty(storedItemId) ? storedItemName : Loc.Get(Loc.NameKey(storedItemId), storedItemName);
+        nameLabel.gameObject.SetActive(true);
     }
 }

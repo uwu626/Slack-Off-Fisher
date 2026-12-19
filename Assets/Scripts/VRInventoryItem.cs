@@ -24,4 +24,13 @@ public class VRInventoryItem : MonoBehaviour
     public GameObject ItemPrefab => itemPrefab;
     public Vector3 SpawnPositionOffset => spawnPositionOffset;
     public Vector3 SpawnRotationOffset => spawnRotationOffset;
+
+    // 給程式在執行時設定（WeaponShopItem 會用：武器的 ID、名字、圖示由 ToolData 決定）
+    public void Configure(string id, string displayName, Sprite icon)
+    {
+        itemId = id;
+        itemName = displayName;
+        itemIcon = icon;
+        itemPrefab = null;   // 武器要存「這個物件本身」（身上有購買狀態），不能被換成 prefab
+    }
 }

@@ -18,7 +18,8 @@ public class RarityData : ScriptableObject
     public float bodyScale = 1f;            // 體型：越稀有越大
 
     [Header("戰鬥")]
-    [Min(1)] public int maxHp = 1;          // GDD 暫定：普通 1、稀有 2、史詩 3、傳說 4
+    [Tooltip("這個稀有度的魚的血量。注意：Boss（傳說）不看這裡，Boss 血量在 Boss Prefab 的 BossController → Max Hp")]
+    [Min(1)] public int maxHp = 1;
 
     [Header("游動")]
     public float swimSpeed = 1f;            // 公尺/秒

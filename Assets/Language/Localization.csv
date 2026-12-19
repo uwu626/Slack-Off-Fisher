@@ -33,3 +33,38 @@ name_sauryyee,秋刃漪,Saury Yee
 name_qinwhalemad,鯨寒鳴,Qin Whale Mad
 name_stingrayhung,燈金魟,Stingray Hung
 name_chasm,章弒冥,CHASM
+name_harpoon,魚叉,Harpoon
+name_trident,三叉戟,Trident
+name_net,漁網,Net
+name_bomb,炸彈,Bomb
+name_bossbait,Boss 召喚道具,Boss Summon Bait
+hud_weapon,武器：{0},Weapon: {0}
+hud_boss_hp,Boss {0} / {1},Boss {0} / {1}
+hud_boss_defeated,Boss 被打倒了！,Boss defeated!
+death_drowned,你溺水了,You drowned
+death_down,你倒下了,You were defeated
+death_countdown,{0} 秒後在小屋前復活,Respawning at the hut in {0}s
+shop_owned,已經擁有 {0},You already own {0}
+shop_need_previous,要先購買 {0},Buy {0} first
+shop_not_enough,"金錢不足：{0} 需要 ${1:N0}，還差 ${2:N0}","Not enough money: {0} costs ${1:N0}, need ${2:N0} more"
+shop_bought,購買 {0}（-${1:N0}）,Bought {0} (-${1:N0})
+dev_money,【開發】+${0:N0},[Dev] +${0:N0}
+shop_got,取得 {0},Got {0}
+shop_label_owned,已擁有,Owned
+shop_label_free,免費,Free
+hint_no_weapon,手上沒有武器：到小屋拿武器，放進物品欄,No weapon: take one from the hut and put it in your inventory
+hud_no_weapon,武器：無（到小屋拿武器，放進物品欄）,Weapon: none (get one from the hut)
+shop_sea_to_inventory,{0} 掉進海裡，已收回物品欄,{0} fell into the sea and was returned to your inventory
+shop_sea_inventory_full,{0} 掉進海裡，物品欄滿了，放回小屋,"{0} fell into the sea; inventory full, returned to the hut"
+shop_already_have,{0} 已經在你身上或物品欄裡,{0} is already with you or in your inventory
+hint_height_calibrated,已重新校正視角高度,View height recalibrated
+shop_put_in_inventory,"放進物品欄就完成購買：{0}（${1:N0}）","Put it in your inventory to buy {0} (${1:N0})"
+shop_put_in_inventory_free,放進物品欄就能使用：{0},Put {0} in your inventory to use it
+shop_cancelled,沒有放進物品欄，已取消購買：{0},Not put in inventory: purchase of {0} cancelled
+shop_returned,{0} 已收回物品欄,{0} returned to your inventory
+shop_inventory_full_back,物品欄滿了，{0} 放回小屋（可以再免費拿）,"Inventory full: {0} went back to the hut (free to take again)"
+shop_label_grab_hint,按 Grip 拿取,Press Grip to take
+hud_weapon_selected,手上武器：{0},Weapon: {0}
+inventory_slot_full,物品欄已滿，請選擇其他物品欄,This slot is taken. Choose another slot.
+boss_already_here,Boss 已經在場上了,The boss is already here
+dev_boss_summon,【開發】Boss 出現了！,[Dev] Boss summoned!

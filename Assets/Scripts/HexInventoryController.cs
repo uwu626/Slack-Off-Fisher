@@ -91,6 +91,28 @@ public class HexInventoryController : MonoBehaviour
 
     private CanvasGroup canvasGroup;
     private bool isOpen = false;
+
+    // ── 給其他腳本用的掛勾（WeaponSelector / WeaponPickup / ThrowController）──
+    /// <summary>有任何一個物品欄正打開（打開時扳機是用來點格子，ThrowController 不會開始瞄準）</summary>
+    public static bool AnyOpen => s_OpenCount > 0;
+    static int s_OpenCount;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() { s_OpenCount = 0; OnStoredItemSelected = null; }
+    /// <summary>空手點「有東西的格子」時先問這個；回傳 true = 已處理（例如切換武器），就不把物品拿出來</summary>
+    public static System.Func<HexInventorySlotUI, bool> OnStoredItemSelected;
+    public bool IsOpen => isOpen;
+    /// <summary>全部 6 個格子（照 Inspector 的順序）</summary>
+    public IReadOnlyList<HexInventorySlotUI> Slots => slots;
+    /// <summary>射線目前指著的格子（沒打開或沒指到 = null）</summary>
+    public HexInventorySlotUI HoveredSlot =>
+        isOpen && currentHoveredIndex >= 0 && currentHoveredIndex < slots.Count ? slots[currentHoveredIndex] : null;
+    void SetOpen(bool open)
+    {
+        if (isOpen == open) return;
+        isOpen = open;
+        s_OpenCount = Mathf.Max(0, s_OpenCount + (open ? 1 : -1));
+    }
+    private void OnDisable() { SetOpen(false); }
     private bool activeHandIsLeft = false;
 
     private float leftHoldTimer = 0f;
@@ -202,13 +224,15 @@ public class HexInventoryController : MonoBehaviour
             bool activeGripHeld = activeHandIsLeft ? leftGrip : rightGrip;
             if (!activeGripHeld)
             {
+                SelectHoveredWeaponOnRelease();   // 指著武器格放開按鍵 = 換成那把武器
                 CloseInventory();
                 return;
             }
 
             UpdateRayHover();
 
-            bool triggerPressed = IsActionPressed(activeHandIsLeft ? leftTriggerAction : rightTriggerAction);
+            // 兩隻手的扳機都可以點（之前只認開物品欄那隻手，按另一隻手的扳機會沒反應）
+            bool triggerPressed = IsActionPressed(leftTriggerAction) || IsActionPressed(rightTriggerAction);
             if (triggerPressed && !wasTriggerPressed)
             {
                 OnSlotClicked();
@@ -233,7 +257,7 @@ public class HexInventoryController : MonoBehaviour
         XRRayInteractor rayInteractor = isLeftHand ? leftRayInteractor : rightRayInteractor;
         if (rayInteractor == null) return;
 
-        isOpen = true;
+        SetOpen(true);
         activeHandIsLeft = isLeftHand;
         leftHoldTimer = 0f;
         rightHoldTimer = 0f;
@@ -256,7 +280,7 @@ public class HexInventoryController : MonoBehaviour
 
     public void CloseInventory()
     {
-        isOpen = false;
+        SetOpen(false);
         currentHoveredIndex = -1;
         canvasGroup.alpha = 0f;
         canvasGroup.blocksRaycasts = false;
@@ -318,12 +342,28 @@ public class HexInventoryController : MonoBehaviour
         return 5;                                          // 右中
     }
 
-    private void OnSlotClicked()
+    // 指著一格武器、手上沒拿東西時放開開啟鍵：切換成那把武器（像轉盤選單一樣）
+    private void SelectHoveredWeaponOnRelease()
     {
         if (currentHoveredIndex < 0 || currentHoveredIndex >= slots.Count) return;
+        HexInventorySlotUI slot = slots[currentHoveredIndex];
+        if (slot == null || slot.SlotType != InventorySlotType.ItemSlot || !slot.HasItem) return;
+        if (FindHeldInventoryItem(out _) != null || OnStoredItemSelected == null) return;
+        Debug.Log($"[Inventory] 放開按鍵選取第 {currentHoveredIndex} 格（{slot.StoredItemId}）");
+        if (OnStoredItemSelected(slot)) SendHaptic(activeHandIsLeft, clickHapticAmp, clickHapticDur);
+    }
+
+    private void OnSlotClicked()
+    {
+        if (currentHoveredIndex < 0 || currentHoveredIndex >= slots.Count)
+        {
+            Debug.Log("[Inventory] 按了扳機，但射線沒有指到任何格子");
+            return;
+        }
 
         HexInventorySlotUI slot = slots[currentHoveredIndex];
         if (slot == null) return;
+        Debug.Log($"[Inventory] 點擊第 {currentHoveredIndex} 格（{slot.SlotType}，{(slot.HasItem ? slot.StoredItemId : "空")}）");
 
         SendHaptic(activeHandIsLeft, clickHapticAmp, clickHapticDur);
 
@@ -357,6 +397,20 @@ public class HexInventoryController : MonoBehaviour
         }
         else
         {
+            // 空手點武器格 → 切換成那把武器（不拿出來）
+            if (heldItem == null && OnStoredItemSelected != null && OnStoredItemSelected(slot))
+            {
+                SuppressAndClose();
+                return;
+            }
+
+            // 手上拿著東西點到「已經有東西」的格子：不能取代原本的物品
+            if (heldItem != null)
+            {
+                ShowSlotOccupiedMessage();
+                return;
+            }
+
             GameObject prefabToSpawn = slot.StoredPrefab;
             GameObject instanceToActivate = slot.StoredSceneInstance;
             slot.ClearItem();
@@ -650,6 +704,12 @@ public class HexInventoryController : MonoBehaviour
                 interactionManager.SelectEnter((IXRSelectInteractor)targetInteractor, (IXRSelectInteractable)grab);
             }
         }
+    }
+
+    /// <summary>格子已經有東西時的提示（WeaponPickup 拖放時也會用）</summary>
+    public static void ShowSlotOccupiedMessage()
+    {
+        WeaponInventory.ShowMessage(Loc.Get("inventory_slot_full", "物品欄已滿，請選擇其他物品欄"));
     }
 
     private void SuppressAndClose()

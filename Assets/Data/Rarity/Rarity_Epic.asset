@@ -15,6 +15,6 @@ MonoBehaviour:
   rarity: 2
   modelPrefab: {fileID: 1756196088173523862, guid: 9216787b0b0a9be4091aa62ac12d0a07, type: 3}
   bodyScale: 1
-  maxHp: 3
+  maxHp: 20
   swimSpeed: 1
   spawnWeight: 8

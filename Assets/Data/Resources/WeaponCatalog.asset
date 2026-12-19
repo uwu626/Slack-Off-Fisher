@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d70a93467e86bfc4db972462111a2c63, type: 3}
+  m_Name: WeaponCatalog
+  m_EditorClassIdentifier: 
+  weapons:
+  - {fileID: 11400000, guid: 02061c27f42cee64886e7f25254f9e8a, type: 2}
+  - {fileID: 11400000, guid: d9f4ccdc88046544b9b5bb3be19795b2, type: 2}
+  - {fileID: 11400000, guid: 8a15f34a2ca1a1743b9db832e2cb34d8, type: 2}
+  - {fileID: 11400000, guid: 60c59e860f5825c45b9e1b04cc454380, type: 2}
+  bossSummonItem: {fileID: 11400000, guid: 6bc5d5f8b5304af47a8ef211ed68ab2c, type: 2}
+  bossPrefab: {fileID: 4817538748327438727, guid: 2890a20c3f209f24da64ca41266c6ee5, type: 3}
+  bossSpecies: {fileID: 11400000, guid: 94144e879a9943018d55a4579f117733, type: 2}

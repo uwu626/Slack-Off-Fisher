@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9489aba5484fce24eb5c3887ae27b069, type: 3}
+  m_Name: Tool_Bomb
+  m_EditorClassIdentifier: 
+  toolId: bomb
+  toolName: "\u70B8\u5F48"
+  projectilePrefab: {fileID: 5852475952102055083, guid: a30ecf440ed48fd42a00681bead2bbc3, type: 3}
+  icon: {fileID: 21300000, guid: a30aa99b04c3f6049a6ea1db7435f0f5, type: 3}
+  price: 30000
+  isStarter: 0
+  forceMultiplier: 1.4
+  maxFlightTime: 4
+  damage: 10
+  areaRadius: 1
+  isBossSummon: 0
+  airDrag: 0
+  isNet: 0
+  waterSplash: 1

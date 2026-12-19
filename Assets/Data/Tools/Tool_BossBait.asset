@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9489aba5484fce24eb5c3887ae27b069, type: 3}
+  m_Name: Tool_BossBait
+  m_EditorClassIdentifier: 
+  toolId: boss_bait
+  toolName: "Boss \u53EC\u559A\u9053\u5177"
+  projectilePrefab: {fileID: 3678026443914578817, guid: eff65fca413c08c4e8870cfc77353731, type: 3}
+  icon: {fileID: 0}
+  price: 80000
+  isStarter: 0
+  forceMultiplier: 1.3
+  maxFlightTime: 4
+  damage: 0
+  areaRadius: 0
+  isBossSummon: 1

@@ -13,10 +13,14 @@ MonoBehaviour:
   m_Name: Fish_LoachChen
   m_EditorClassIdentifier: 
   fishId: loach_chen
-  displayName: "\u6c89\u6ce5\u9c0d"
+  displayName: "\u6C89\u6CE5\u9C0D"
   rarity: 0
   minWeight: 0.02
   maxWeight: 0.04
+  modelPrefab: {fileID: -1415846153960113113, guid: faae892ac06a6c34397d45046d5da388, type: 3}
+  modelScale: 0.5
+  modelYawOffset: 180
+  rewardMultiplier: 300
   material: {fileID: 0}
   icon: {fileID: 21300000, guid: a5baf6b605670844dabd119e40722750, type: 3}
   sellPrice: 10
