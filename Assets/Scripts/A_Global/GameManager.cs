@@ -2,7 +2,7 @@
 // [A1｜全域管理] GameManager（遊戲狀態 + 場景設定檢查）    資料夾：Scripts/A_Global
 // 檔名：GameManager.cs（原本叫 GamaManager.cs，檔名和類別名不同，Unity 的 Add Component 會找不到，已改名）
 // 用途：
-//   1. 記住目前是「介面互動」還是「捕魚」狀態，並讀取左手 Menu 鍵（捕魚中按下 = 退出）
+//   1. 記住目前是「介面互動」還是「捕魚」狀態，並讀取左手 Menu 鍵（按一下切換：捕魚中 = 退出，非捕魚 = 進入）
 //   2. 切換狀態時實際去開關東西（原本的 PlayerStatusController 已合併進來）：
 //      介面模式：面板顯示、右手射線可點 UI、不能丟魚叉
 //      捕魚模式：面板隱藏、右手射線關閉、可以丟魚叉
@@ -14,7 +14,7 @@
 // 注意：開始狀態由 Inspector 的 startState 決定，但開始時不會發出事件，
 //       所以訂閱者要在自己的 Start() 讀一次 CurrentState
 // 保險：場景裡如果忘了放 GameManager，執行時會自動補一個並印警告
-// 鍵盤測試：Enter = 進入捕魚、M = 退出捕魚
+// 鍵盤測試：Enter = 進入捕魚、M = 切換（跟左手 Menu 鍵一樣）
 //          （原本用 G，但 G 是 XR Device Simulator 的 Grip 鍵，按 Grip 會誤觸進入捕魚）
 // ════════════════════════════════════════════════════════
 using System;
@@ -49,7 +49,7 @@ public class GameManager : MonoBehaviour
     [Header("鍵盤測試鍵")]
     [Tooltip("進入捕魚（G 是模擬器的 Grip，不要用）")]
     public string[] enterFishingKeys = { "<Keyboard>/enter", "<Keyboard>/numpadEnter" };
-    [Tooltip("退出捕魚（Quest 是左手 Menu 鍵）")]
+    [Tooltip("切換捕魚 / 非捕魚（Quest 是左手 Menu 鍵；按一下切換）")]
     public string[] exitFishingKeys = { "<XRController>{LeftHand}/menuButton", "<Keyboard>/m" };
 
     [Header("狀態切換時要開關的東西（原 PlayerStatusController）")]
@@ -79,7 +79,7 @@ public class GameManager : MonoBehaviour
     // 狀態「已經」改變之後才會通知，參數是新的狀態
     public event Action<GameState> OnStateChanged;
 
-    InputAction menuAction;       // 左手 Menu 鍵：捕魚中按下 = 退出
+    InputAction menuAction;       // 左手 Menu 鍵：按一下切換捕魚 / 非捕魚
     InputAction debugEnterAction; // 編輯器測試用：按 Enter 進入捕魚（F 是除錯投擲、G 是模擬器 Grip）
 
     void Awake()
@@ -97,7 +97,7 @@ public class GameManager : MonoBehaviour
 
         menuAction = new InputAction("Menu", InputActionType.Button);
         foreach (var k in exitFishingKeys) if (!string.IsNullOrEmpty(k)) menuAction.AddBinding(k);
-        menuAction.performed += ctx => { if (IsFishing) ExitFishing(); };
+        menuAction.performed += ctx => { if (IsFishing) ExitFishing(); else EnterFishing(); };
 
         debugEnterAction = new InputAction("DebugEnter", InputActionType.Button);
         foreach (var k in enterFishingKeys) if (!string.IsNullOrEmpty(k)) debugEnterAction.AddBinding(k);
@@ -245,7 +245,7 @@ public class GameManager : MonoBehaviour
         SetState(GameState.Fishing);
     }
 
-    // 退出捕魚模式，回到介面（捕魚中按左手 Menu 鍵會呼叫）
+    // 退出捕魚模式，回到介面（捕魚中按左手 Menu 鍵會呼叫；非捕魚中再按一次會進入）
     public void ExitFishing()
     {
         SetState(GameState.Interface);

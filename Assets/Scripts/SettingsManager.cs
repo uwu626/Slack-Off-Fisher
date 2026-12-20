@@ -22,6 +22,8 @@ public class SettingsManager : MonoBehaviour
     [SerializeField] private bool defaultUseEnglish = false; // false = 繁體中文, true = English
     [SerializeField] private bool defaultLeftHanded = false;
     [SerializeField] private bool defaultUIGravity = false;
+    [Tooltip("勾選：每次開始遊戲，音量、靜音、語言、左手模式、UI 重力全部回到上面的預設值（不讀上次存的）")]
+    [SerializeField] private bool resetSettingsOnStart = true;
 
     [Header("混音器設定")]
     [SerializeField] private AudioMixer mainAudioMixer;
@@ -88,6 +90,7 @@ public class SettingsManager : MonoBehaviour
 
         Instance = this;
         ParseLocalizationCsv();
+        if (resetSettingsOnStart) ClearSavedSettings();
         LoadAndApplySettings();
         BindUIEvents();
     }
@@ -337,6 +340,16 @@ public class SettingsManager : MonoBehaviour
         isUIGravity = isOn;
         PlayerPrefs.SetInt(KEY_UI_GRAVITY, isOn ? 1 : 0);
         OnUIGravityChangedEvent?.Invoke(isUIGravity);
+    }
+
+    // 刪掉上次存的設定 → LoadAndApplySettings 讀不到就會用預設值（語言也一起回預設）
+    private void ClearSavedSettings()
+    {
+        foreach (var key in new[] { KEY_MASTER_VOL, KEY_MASTER_MUTE, KEY_MUSIC_VOL, KEY_MUSIC_MUTE,
+                                    KEY_SFX_VOL, KEY_SFX_MUTE, KEY_LANG_EN, KEY_LEFT_HAND, KEY_UI_GRAVITY })
+            PlayerPrefs.DeleteKey(key);
+        PlayerPrefs.Save();
+        Debug.Log("[SettingsManager] 開始遊戲：設定回到預設值（Reset Settings On Start）");
     }
 
     // --- 恢復預設值（綁定至 Reset_Button 的 OnStrikeComplete） ---

@@ -10,6 +10,8 @@
 //   - 沒放進物品欄就放手 → 複製品消失，購買取消（不扣錢）
 //   - 錢不夠 / 還沒買前一把：抓了也拿不到複製品，左上角顯示原因
 //   - 已擁有：只有在複製品不見時才再給一把（不用再付錢），不會重複給
+//   - 丟棄：物品欄開著，射線指武器格按住 Grip → 手上抓著實體、格子圖示暫時消失
+//           放開 Grip 時射線指著空格 = 放進那格；沒指著物品欄 = 掉在地上，落地 1 秒後消失（回小屋可免費再拿）
 // 掛在哪：小屋裡的 4 把展示武器各掛一個（選取 → Add Component → Weapon Shop Item，會自動判斷是哪把、補元件）
 //         沒掛的話，名稱是 Weapon_harpoon / Weapon_trident / Weapon_net / Weapon_bomb 的物件執行時會自動加上
 // 展示品：不受重力、不會被撞動，玩家也可以直接穿過（不會被卡住）
@@ -325,8 +327,11 @@ public class WeaponShopItem : MonoBehaviour
 //       放法 1：抓著武器，打開物品欄，射線指到空格按扳機
 //       放法 2：抓著武器，打開物品欄，直接放開 Grip → 放進指著的空格（沒指到就放第一個空格）
 //     - 沒放進物品欄就放手 → 消失，購買取消，不扣錢
-//   已經買了（例如從物品欄拿出來）：
-//     - 放手（或掉進海裡）→ 自動收回物品欄空格；物品欄滿了就消失，回小屋再拿（免費）
+//   已經買了（從物品欄按 Grip 拿出來）：
+//     - 物品欄開著、射線指著空格放手 → 放進那格
+//     - 指著有東西的格子放手 → 兩個對調；指著選單 / 圖鑑 → 放回原本那格
+//     - 沒指著物品欄放手（或物品欄已經關了）→ 掉在地上，落地 1 秒後消失 = 丟棄
+//       （還是擁有，回小屋抓展示品可以免費再拿一把）
 //   複製品不受重力、不會被撞走，也不會擋玩家
 // ════════════════════════════════════════════════════════
 [DisallowMultipleComponent]
@@ -341,6 +346,10 @@ public class WeaponPickup : MonoBehaviour
     enum DropResult { NotOpen, Stored, Refused }
     float refusedFloatSeconds = 8f;   // 拖到有東西的格子後，武器在原地浮幾秒等你重抓
     float seaDropDepth = 0.3f;
+    bool dropped;
+
+    /// <summary>從哪一格拿出來的（放手時指著不能放的格子 → 放回這格）。HexInventoryController 拿出時設定</summary>
+    public HexInventorySlotUI OriginSlot { get; set; }
 
     public void Init(ToolData toolData, bool pendingPurchase, float refusedFloat, float seaDepth)
     {
@@ -386,7 +395,16 @@ public class WeaponPickup : MonoBehaviour
         yield return null;
         if (!p || (p.grab && p.grab.isSelected)) yield break;   // 已被刪掉、或又被抓起來
 
-        bool storedInInventory = !p.gameObject.activeSelf;
+        bool storedInInventory = !p.gameObject.activeSelf;   // 用扳機點格子放進去的
+
+        // 已經買過的（從物品欄拿出來）：指空格 = 放進去；指其他格子 = 放回原格；沒指物品欄 = 丟棄
+        if (!p.PendingPurchase)
+        {
+            if (storedInInventory || HexInventoryController.PlaceReleasedItem(p.item, p.OriginSlot)) { p.OriginSlot = null; yield break; }
+            p.DropToFloor();
+            yield break;
+        }
+
         if (!storedInInventory)
         {
             var drop = p.TryDropIntoOpenInventory();
@@ -408,14 +426,9 @@ public class WeaponPickup : MonoBehaviour
             yield break;
         }
 
-        // 放在外面
-        if (p.PendingPurchase)
-        {
-            WeaponInventory.ShowMessage(Loc.Format("shop_cancelled", "沒有放進物品欄，已取消購買：{0}", p.Name));
-            Destroy(p.gameObject);
-            yield break;
-        }
-        p.ReturnToInventoryOrVanish();
+        // 放在外面：取消購買
+        WeaponInventory.ShowMessage(Loc.Format("shop_cancelled", "沒有放進物品欄，已取消購買：{0}", p.Name));
+        Destroy(p.gameObject);
     }
 
     void CompletePurchase()
@@ -432,30 +445,29 @@ public class WeaponPickup : MonoBehaviour
         Destroy(gameObject);
     }
 
-    void ReturnToInventoryOrVanish()
+    // 丟棄：掉在地上，落地後過一下就消失（消失時間在 HexInventoryController 的 Drop Vanish Seconds）
+    void DropToFloor()
     {
-        if (TryStoreInInventory())
-        {
-            WeaponInventory.ShowMessage(Loc.Format("shop_returned", "{0} 已收回物品欄", Name));
-            return;
-        }
-        WeaponInventory.ShowMessage(Loc.Format("shop_inventory_full_back", "物品欄滿了，{0} 放回小屋（可以再免費拿）", Name));
-        Destroy(gameObject);
+        if (dropped) return;
+        dropped = true;
+        OriginSlot = null;
+        WeaponInventory.ShowMessage(Loc.Format("inventory_discarded", "丟棄 {0}（回小屋可以免費再拿）", Name));
+        HexInventoryController.DropAndVanish(gameObject);
     }
 
     void Update()
     {
-        if (grab && grab.isSelected) return;
-        // 保險：被什麼東西推進海裡也一樣處理
+        if (dropped || (grab && grab.isSelected)) return;
+        // 保險：被什麼東西推進海裡（還沒買的直接消失，買過的當作丟棄）
         if (transform.position.y < SeaArea.WaterSurfaceY - seaDropDepth)
         {
             if (PendingPurchase) Destroy(gameObject);
-            else ReturnToInventoryOrVanish();
+            else DropToFloor();
         }
     }
 
-    // 物品欄開著的時候放手：
-    //   指著空格 → 放進那格；指著有東西的格子 → 不能取代，提示，武器停在原地幾秒讓你重抓
+    // 物品欄開著的時候放手（還沒買的）：
+    //   指著空格 → 放進那格；指著有東西的格子 → 原本的東西順時針擠一格；4 格都滿 → 提示，武器停在原地幾秒讓你重抓
     //   沒指到一般格子 → 放第一個空格；全部都滿 → 同上
     DropResult TryDropIntoOpenInventory()
     {
@@ -466,9 +478,10 @@ public class WeaponPickup : MonoBehaviour
             var hovered = inv.HoveredSlot;
             if (hovered && hovered.SlotType == InventorySlotType.ItemSlot)
             {
-                if (hovered.HasItem) { HexInventoryController.ShowSlotOccupiedMessage(); return DropResult.Refused; }
-                hovered.StoreItem(item);
-                return DropResult.Stored;
+                // 指著有東西的格子：原本的東西順時針擠一格（選單、圖鑑跳過）；4 格都滿才不能放
+                if (HexInventoryController.TryPlaceInSlot(hovered, item, null)) return DropResult.Stored;
+                HexInventoryController.ShowSlotOccupiedMessage();
+                return DropResult.Refused;
             }
             if (TryStoreInInventory()) return DropResult.Stored;
             HexInventoryController.ShowSlotOccupiedMessage();

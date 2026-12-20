@@ -167,6 +167,19 @@ public class HexInventorySlotUI : MonoBehaviour
         RefreshIconDisplay();
     }
 
+    /// <summary>把這格的東西原封不動搬到另一格（換位置 / 順時針擠開用；prefab 型的物品也能搬）</summary>
+    public void MoveItemTo(HexInventorySlotUI target)
+    {
+        if (target == null || target == this || IsShortcutSlot || target.IsShortcutSlot) return;
+        target.storedItemId = storedItemId;
+        target.storedItemName = storedItemName;
+        target.storedIcon = storedIcon;
+        target.storedPrefab = storedPrefab;
+        target.storedSceneInstance = storedSceneInstance;
+        target.RefreshIconDisplay();
+        ClearItem();
+    }
+
     public void ClearItem()
     {
         if (IsShortcutSlot) return;

@@ -1,7 +1,8 @@
 // ════════════════════════════════════════════════════════
 // [B｜介面] PlayerHUD（玩家視野上的 HUD：左上金錢區 + 左下血條）    資料夾：Scripts/B_UI
 // 原本的 MoneyHUD、PlayerHealthBarUI、HUDStyle 已合併成這一支
-//   左上：第 1 行 金錢；第 2 行 手上武器；第 3 行 殺魚獎勵（1.5 秒淡出）；
+//   左上：第 1 行 金錢；第 2 行 手上武器（非捕魚模式變灰、改顯示「武器已收起」）；
+//         第 3 行 殺魚獎勵（一次抓到很多隻會列成清單 + 合計，顯示完淡出；清單會把下面幾行往下推）；
 //         第 4 行 Boss 血量（Boss 在場時）；第 5 行 提示訊息（金錢不足、購買成功…，2.5 秒淡出）
 //   左下：HP 數字 + 血條 + 受傷時的白色殘影
 // 做法：World Space Canvas 掛在頭盔相機底下（VR 沒有真正的螢幕角落），頭轉到哪都在同一個位置
@@ -38,8 +39,16 @@ public class PlayerHUD : MonoBehaviour
     public Color rewardColor = new Color(0.55f, 1f, 0.55f);
     public Color bossColor = new Color(1f, 0.45f, 0.4f);
     public Color noticeColor = new Color(1f, 0.6f, 0.25f);
-    [Tooltip("殺魚獎勵顯示幾秒")]
+    [Tooltip("殺魚獎勵顯示幾秒（顯示中又抓到魚 → 加進同一份清單、重新計時）")]
     public float rewardShowTime = 1.5f;
+    [Tooltip("清單每多一隻，多顯示幾秒（讓玩家看得完）")]
+    public float rewardExtraTimePerFish = 0.4f;
+    [Tooltip("一次抓到很多隻時，最多列幾隻（其他的合併成「…還有 N 隻」）")]
+    [Min(1)] public int maxRewardLines = 5;
+    [Tooltip("非捕魚模式時武器那一行的顏色")]
+    public Color weaponInactiveColor = new Color(0.6f, 0.6f, 0.6f);
+    [Tooltip("進入 / 退出捕魚模式時，在提示那一行顯示一次")]
+    public bool notifyModeChange = true;
     [Tooltip("提示訊息顯示幾秒")]
     public float noticeShowTime = 2.5f;
     [Tooltip("獎勵、提示訊息淡出花幾秒")]
@@ -91,6 +100,10 @@ public class PlayerHUD : MonoBehaviour
     PlayerHealth health;
     float shownRatio = 1f, trailRatio = 1f;
     TMP_Text[] lines;
+    struct CatchEntry { public FishData species; public float weight; public int reward; }
+    readonly System.Collections.Generic.List<CatchEntry> catches = new System.Collections.Generic.List<CatchEntry>();
+    int rewardLineCount = 1;   // 獎勵清單目前佔幾行（排版用）
+    GameManager boundGameManager;
     static TMP_FontAsset s_DefaultFont;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -130,11 +143,14 @@ public class PlayerHUD : MonoBehaviour
         BossController.OnBossSpawned -= TrackBoss;
         SettingsManager.OnLanguageChanged -= RefreshLanguage;
         if (trackedBoss) trackedBoss.OnHealthChanged -= SetBossHp;
+        rewardRoutine = null;   // 關掉時協程會停，下次要重新開始
+        noticeRoutine = null;
     }
 
     void OnDestroy()
     {
         if (health) health.OnHealthChanged -= OnHealthChanged;
+        if (boundGameManager) boundGameManager.OnStateChanged -= OnGameStateChanged;
         if (moneyCanvas) Destroy(moneyCanvas.gameObject);
         if (healthCanvas) Destroy(healthCanvas.gameObject);
         if (Instance == this) Instance = null;
@@ -146,6 +162,20 @@ public class PlayerHUD : MonoBehaviour
         if (WeaponInventory.Instance) SetWeapon(WeaponInventory.Instance.CurrentTool);
         else SetWeapon(null);
         if (PlayerHealth.Instance) BindHealth(PlayerHealth.Instance);
+        boundGameManager = GameManager.Instance;
+        if (boundGameManager) boundGameManager.OnStateChanged += OnGameStateChanged;
+        SetWeapon(shownTool);
+    }
+
+    bool IsFishingNow => GameManager.Instance == null || GameManager.Instance.IsFishing;
+
+    void OnGameStateChanged(GameState state)
+    {
+        SetWeapon(shownTool);
+        if (!notifyModeChange) return;
+        ShowNotice(state == GameState.Fishing
+            ? Loc.Get("hud_enter_fishing", "進入捕魚模式")
+            : Loc.Get("hud_exit_fishing", "已退出捕魚模式：武器收起來了"));
     }
 
     /// <summary>PlayerHealth 開始時會呼叫；也可以自己呼叫換綁定</summary>
@@ -182,7 +212,8 @@ public class PlayerHUD : MonoBehaviour
         moneyBg = NewImage(moneyCanvas.transform, "Background", Color.clear);
         moneyText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Bold, TextAlignmentOptions.Left);
         weaponText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Normal, TextAlignmentOptions.Left);
-        rewardText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Normal, TextAlignmentOptions.Left);
+        rewardText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Normal, TextAlignmentOptions.TopLeft);
+        rewardText.rectTransform.pivot = new Vector2(0.5f, 1f);   // 從上往下長（多行清單）
         bossText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Bold, TextAlignmentOptions.Left);
         noticeText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Bold, TextAlignmentOptions.Left);
 
@@ -262,7 +293,7 @@ public class PlayerHUD : MonoBehaviour
 
         var f = ResolveFont();
         SetLook(moneyText, f, moneyFontSize, moneyColor, 400f);
-        SetLook(weaponText, f, lineFontSize, weaponColor, 400f);
+        SetLook(weaponText, f, lineFontSize, IsFishingNow ? weaponColor : weaponInactiveColor, 400f);
         SetLook(rewardText, f, lineFontSize, rewardColor, 400f);
         SetLook(bossText, f, lineFontSize, bossColor, 400f);
         SetLook(noticeText, f, lineFontSize, noticeColor, 400f);
@@ -275,6 +306,19 @@ public class PlayerHUD : MonoBehaviour
         lines ??= new[] { weaponText, rewardText, bossText, noticeText };
         foreach (var line in lines)
         {
+            if (line == rewardText)
+            {
+                // 獎勵清單：頂端對齊這一行，往下佔 rewardLineCount 行，後面的行跟著往下推
+                float oneLine = lineFontSize + 6f;
+                var rt = rewardText.rectTransform;
+                rt.sizeDelta = new Vector2(400f, oneLine + lineSpacing * (rewardLineCount - 1));
+                rt.anchoredPosition = new Vector2(textLeftX, y + oneLine * 0.5f);
+                var fi = rewardText.font ? rewardText.font.faceInfo : default;
+                if (fi.pointSize > 0f && fi.lineHeight > 0f)   // 讓清單行距 = lineSpacing
+                    rewardText.lineSpacing = (lineSpacing - fi.lineHeight / fi.pointSize * lineFontSize) / lineFontSize * 100f;
+                y -= lineSpacing * rewardLineCount;
+                continue;
+            }
             line.rectTransform.anchoredPosition = new Vector2(textLeftX, y);
             y -= lineSpacing;
         }
@@ -282,8 +326,9 @@ public class PlayerHUD : MonoBehaviour
         ApplySprite(moneyBg, moneyBackground, moneyBackgroundColor);
         moneyBg.enabled = moneyBackground || moneyBackgroundColor.a > 0.001f;
         var r = moneyBg.rectTransform;
-        r.anchoredPosition = new Vector2(40f, -6f);
-        r.sizeDelta = new Vector2(300f, 130f) + moneyBackgroundPadding * 2f;
+        float extraH = lineSpacing * (rewardLineCount - 1);   // 清單變長時背景跟著往下長
+        r.anchoredPosition = new Vector2(40f, -6f - extraH * 0.5f);
+        r.sizeDelta = new Vector2(300f, 130f + extraH) + moneyBackgroundPadding * 2f;
 
         ApplySprite(frameImg, healthFrameSprite, healthFrameColor);
         ApplySprite(trailImg, healthFillSprite, healthTrailColor);
@@ -373,17 +418,67 @@ public class PlayerHUD : MonoBehaviour
     {
         shownTool = tool;
         if (!weaponText) return;
+        if (!IsFishingNow)
+        {
+            weaponText.text = Loc.Get("hud_weapon_stowed", "非捕魚模式：武器已收起（按左手 Menu 鍵回到捕魚）");
+            return;
+        }
         if (!tool) { weaponText.text = Loc.Get("hud_no_weapon", "武器：無（到小屋拿武器，放進物品欄）"); return; }
         string extra = tool.isBossSummon && WeaponInventory.Instance ? $" ×{WeaponInventory.Instance.BossSummonCount}" : "";
         weaponText.text = Loc.Format("hud_weapon", "武器：{0}", Loc.ToolName(tool) + extra);
     }
 
+    // 一次抓到很多隻（漁網、炸彈）：顯示中又抓到 → 加進同一份清單
     void ShowReward(FishData species, float weight, int reward)
     {
         if (!rewardText) return;
         if (rewardRoutine != null) StopCoroutine(rewardRoutine);
-        string money = reward > 0 ? $"+${reward:N0}  " : "";   // Boss 目前沒有獎勵，只顯示名字和重量
-        rewardRoutine = StartCoroutine(Popup(rewardText, $"{money}{Loc.FishName(species)} {weight:0.00}kg", rewardShowTime));
+        else catches.Clear();   // 上一份已經淡出完 → 開新清單
+        catches.Add(new CatchEntry { species = species, weight = weight, reward = reward });
+        rewardText.text = BuildRewardText(out rewardLineCount);
+        rewardText.alpha = 1f;
+        float time = rewardShowTime + rewardExtraTimePerFish * (catches.Count - 1);
+        rewardRoutine = StartCoroutine(RewardPopup(time));
+    }
+
+    static string CatchLine(CatchEntry c)
+    {
+        string money = c.reward > 0 ? $"+${c.reward:N0}  " : "";   // Boss 目前沒有獎勵，只顯示名字和重量
+        return $"{money}{Loc.FishName(c.species)} {c.weight:0.00}kg";
+    }
+
+    string BuildRewardText(out int lineCount)
+    {
+        int n = catches.Count;
+        if (n == 1) { lineCount = 1; return CatchLine(catches[0]); }
+
+        int total = 0;
+        foreach (var c in catches) total += c.reward;
+        var sb = new System.Text.StringBuilder();
+        sb.Append(Loc.Format("hud_catch_total", "釣到 {0} 隻  合計 +${1:N0}", n, total));
+        int show = Mathf.Min(n, Mathf.Max(1, maxRewardLines));
+        lineCount = 1 + show;
+        if (n > show)   // 比較早抓的合併成一行
+        {
+            sb.Append("\n  ").Append(Loc.Format("hud_catch_more", "…還有 {0} 隻", n - show));
+            lineCount++;
+        }
+        for (int i = n - show; i < n; i++) sb.Append("\n  ").Append(CatchLine(catches[i]));   // 列最新的幾隻
+        return sb.ToString();
+    }
+
+    IEnumerator RewardPopup(float showTime)
+    {
+        yield return new WaitForSeconds(showTime);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / Mathf.Max(0.01f, popupFadeTime))
+        {
+            rewardText.alpha = 1f - t;
+            yield return null;
+        }
+        rewardText.text = "";
+        catches.Clear();
+        rewardLineCount = 1;
+        rewardRoutine = null;
     }
 
     void ShowNotice(string msg)

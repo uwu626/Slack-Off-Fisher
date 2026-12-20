@@ -2176,7 +2176,7 @@ MonoBehaviour:
   font: {fileID: 0}
   faceEye: 1
   showMoneyPanel: 1
-  moneyOffset: {x: -0.28, y: 0.03, z: 0.8}
+  moneyOffset: {x: -0.38, y: 0.1, z: 0.8}
   moneyFontSize: 30
   moneyColor: {r: 1, g: 0.85, b: 0.3, a: 1}
   lineFontSize: 18
@@ -2185,17 +2185,23 @@ MonoBehaviour:
   bossColor: {r: 1, g: 0.45, b: 0.4, a: 1}
   noticeColor: {r: 1, g: 0.6, b: 0.25, a: 1}
   rewardShowTime: 1.5
+  rewardExtraTimePerFish: 0.4
+  maxRewardLines: 5
+  weaponInactiveColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  notifyModeChange: 1
   noticeShowTime: 2.5
   popupFadeTime: 0.4
   firstLineY: 42
   moneyLineGap: 28
   lineSpacing: 24
   textLeftX: 90
+  extraMoneyTexts: []
+  extraMoneyFormat: '{0:N0}'
   moneyBackground: {fileID: 0}
   moneyBackgroundColor: {r: 0, g: 0, b: 0, a: 0}
   moneyBackgroundPadding: {x: 12, y: 8}
   showHealthBar: 1
-  healthOffset: {x: -0.28, y: -0.4, z: 0.8}
+  healthOffset: {x: -0.38, y: -0.8, z: 0.8}
   healthFontSize: 20
   healthLabelColor: {r: 1, g: 1, b: 1, a: 1}
   healthHighColor: {r: 0.35, g: 0.85, b: 0.4, a: 1}
@@ -2256,6 +2262,7 @@ MonoBehaviour:
   bossBarWidthRange: {x: 2, y: 6}
   bossBarHeight: 0.8
   bossBarFadeTime: 1.4
+  bossBarReferenceDistance: 15
 --- !u!114 &1896546312
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2473,6 +2480,8 @@ MonoBehaviour:
   maxFish: 15
   swimSpeedMultiplier: 0.5
   spawnInterval: 2
+  fastFillBelow: 0.5
+  fastFillInterval: 0.25
   seaSpawnRadius: 12
   surfaceMargin: 0.15
   maxTries: 20
@@ -4768,7 +4777,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[Missing: name_aktopuses]'
+  m_text: "\u8FB0\u96C1\u7AE0"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -5071,7 +5080,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[Missing: name_sauryyee]'
+  m_text: "\u79CB\u5203\u6F2A"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -7198,6 +7207,33 @@ MonoBehaviour:
   itemSpawnDistance: 0.45
   itemSpawnOffset: {x: 0, y: 0, z: 0}
   autoGrabOnTakeOut: 1
+  gripTakeOut: 1
+  dropVanishSeconds: 1
+  dropMaxLifetime: 6
+  leftTakeOutAction:
+    m_UseReference: 0
+    m_Action:
+      m_Name: 
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: cadabb15-123e-475b-b762-3d09745a8b7c
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 0}
+  rightTakeOutAction:
+    m_UseReference: 0
+    m_Action:
+      m_Name: 
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: 0184b76f-0bd4-4fb5-8e8a-3f85d4d341d8
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 0}
   hoverHapticAmp: 0.15
   hoverHapticDur: 0.04
   clickHapticAmp: 0.35
@@ -11097,7 +11133,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[Missing: name_qinwhalemad]'
+  m_text: "\u9BE8\u5BD2\u9CF4"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -11966,7 +12002,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[Missing: name_stingrayhung]'
+  m_text: "\u71C8\u91D1\u9B5F"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -14229,7 +14265,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[Missing: name_loachchen]'
+  m_text: "\u6C89\u6CE5\u9C0D"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -14656,7 +14692,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[Missing: name_seaperchhuang]'
+  m_text: "\u9EC3\u7D50\u9C78"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -17482,7 +17518,7 @@ MonoBehaviour:
   onValueChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_IsOn: 1
+  m_IsOn: 0
 --- !u!1 &3428074768828460378
 GameObject:
   m_ObjectHideFlags: 0
@@ -23209,7 +23245,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u50B3\u8AAA"
+  m_text: "\u50B3\u5947"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
   m_sharedMaterial: {fileID: 2499041349091789537, guid: 24ddea1c8964dfb478d4b62c0c2f1689, type: 2}
@@ -24264,7 +24300,7 @@ MonoBehaviour:
   m_MinValue: 0
   m_MaxValue: 1
   m_WholeNumbers: 0
-  m_Value: 0.7845318
+  m_Value: 0.8
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
@@ -25752,6 +25788,7 @@ MonoBehaviour:
   defaultUseEnglish: 0
   defaultLeftHanded: 0
   defaultUIGravity: 0
+  resetSettingsOnStart: 1
   mainAudioMixer: {fileID: 24100000, guid: d4c4ffc7be4f213439464ae76b63b2d6, type: 2}
   masterVolumeParam: MasterVol
   musicVolumeParam: MusicVol
@@ -26080,7 +26117,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[Missing: name_marlinchen]'
+  m_text: "\u6F84\u9B5A\u65D7"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -33225,7 +33262,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[Missing: name_chasm]'
+  m_text: "\u7AE0\u5F12\u51A5"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
@@ -35629,7 +35666,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[Missing: name_salamanderchang]'
+  m_text: "\u9577\u593E\u8811"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}
   m_sharedMaterial: {fileID: 4141720090544417168, guid: ca54ae85a06665946858ed4c2f58daaa, type: 2}

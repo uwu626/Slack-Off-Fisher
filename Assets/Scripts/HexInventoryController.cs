@@ -80,6 +80,19 @@ public class HexInventoryController : MonoBehaviour
     [Tooltip("勾選：取出後直接握在手上；取消勾選：只生成在前方空間讓玩家自己抓")]
     [SerializeField] private bool autoGrabOnTakeOut = true;
 
+    [Header("用 Grip 把物品從物品欄抓出來（丟棄 / 換格子）── 選單、圖鑑兩格不能抓")]
+    [Tooltip("物品欄開著，射線指著有東西的一般格子按住 Grip → 手上抓著實體、那格圖示暫時消失（物品欄保持開著）\n" +
+             "放開 Grip：射線指著空格 = 放進那格；指著有東西的格子 / 選單 / 圖鑑 = 放回原格；沒指著物品欄 = 掉在地上消失")]
+    [SerializeField] private bool gripTakeOut = true;
+    [Tooltip("丟棄的物品落地後幾秒消失")]
+    [SerializeField] private float dropVanishSeconds = 1f;
+    [Tooltip("保險：一直沒落地（掉出地圖）最多幾秒就消失")]
+    [SerializeField] private float dropMaxLifetime = 6f;
+    [Tooltip("左手 Grip（留空 = 自動用 <XRController>{LeftHand}/{GripButton}，電腦模擬器是 G）")]
+    [SerializeField] private InputActionProperty leftTakeOutAction;
+    [Tooltip("右手 Grip（留空 = 自動用 <XRController>{RightHand}/{GripButton}）")]
+    [SerializeField] private InputActionProperty rightTakeOutAction;
+
     [Header("手把震動回饋")]
     [SerializeField] private float hoverHapticAmp = 0.15f;
     [SerializeField] private float hoverHapticDur = 0.04f;
@@ -112,7 +125,12 @@ public class HexInventoryController : MonoBehaviour
         isOpen = open;
         s_OpenCount = Mathf.Max(0, s_OpenCount + (open ? 1 : -1));
     }
-    private void OnDisable() { SetOpen(false); }
+    private void OnDisable()
+    {
+        SetOpen(false);
+        fallbackLeftTakeOut?.Disable();
+        fallbackRightTakeOut?.Disable();
+    }
     private bool activeHandIsLeft = false;
 
     private float leftHoldTimer = 0f;
@@ -120,6 +138,9 @@ public class HexInventoryController : MonoBehaviour
     private bool leftSuppressUntilRelease = false;
     private bool rightSuppressUntilRelease = false;
     private bool wasTriggerPressed = false;
+    private bool wasLeftTakeOut = false;
+    private bool wasRightTakeOut = false;
+    private InputAction fallbackLeftTakeOut, fallbackRightTakeOut;
     private int currentHoveredIndex = -1;
 
     private bool isMenuOut = false;
@@ -127,8 +148,12 @@ public class HexInventoryController : MonoBehaviour
     private bool isFieldGuideOut = false;
     private bool isFieldGuideAnimating = false;
 
+    static float s_DropVanishSeconds = 1f, s_DropMaxLifetime = 6f;
+
     private void Awake()
     {
+        s_DropVanishSeconds = dropVanishSeconds;
+        s_DropMaxLifetime = dropMaxLifetime;
         canvasGroup = GetComponent<CanvasGroup>();
         if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
 
@@ -170,6 +195,31 @@ public class HexInventoryController : MonoBehaviour
         rightGripAction.action?.Enable();
         leftTriggerAction.action?.Enable();
         rightTriggerAction.action?.Enable();
+        leftTakeOutAction.action?.Enable();
+        rightTakeOutAction.action?.Enable();
+        if (fallbackLeftTakeOut == null)
+        {
+            fallbackLeftTakeOut = new InputAction("TakeOutLeft", InputActionType.Button);
+            fallbackLeftTakeOut.AddBinding("<XRController>{LeftHand}/{GripButton}");
+            fallbackRightTakeOut = new InputAction("TakeOutRight", InputActionType.Button);
+            fallbackRightTakeOut.AddBinding("<XRController>{RightHand}/{GripButton}");
+        }
+        fallbackLeftTakeOut.Enable();
+        fallbackRightTakeOut.Enable();
+    }
+
+    private void OnDestroy()
+    {
+        fallbackLeftTakeOut?.Dispose();
+        fallbackRightTakeOut?.Dispose();
+    }
+
+    private bool IsTakeOutPressed(bool left)
+    {
+        InputActionProperty prop = left ? leftTakeOutAction : rightTakeOutAction;
+        if (prop.action != null && prop.action.bindings.Count > 0) return IsActionPressed(prop);
+        InputAction fb = left ? fallbackLeftTakeOut : fallbackRightTakeOut;
+        return fb != null && fb.IsPressed();
     }
 
     [ContextMenu("套用六邊形梯形排列（會重設位置）")]
@@ -238,7 +288,176 @@ public class HexInventoryController : MonoBehaviour
                 OnSlotClicked();
             }
             wasTriggerPressed = triggerPressed;
+            if (!isOpen) return;   // 點完格子可能已經關掉
+
+            // 指著武器格按 Grip → 拿到那隻手上（要丟掉或換格子）
+            if (gripTakeOut)
+            {
+                bool leftTake = IsTakeOutPressed(true);
+                bool rightTake = IsTakeOutPressed(false);
+                if (leftTake && !wasLeftTakeOut) TryTakeOutHovered(true);
+                else if (rightTake && !wasRightTakeOut) TryTakeOutHovered(false);
+                wasLeftTakeOut = leftTake;
+                wasRightTakeOut = rightTake;
+            }
         }
+    }
+
+    // 物品欄開著、射線指著有東西的一般格子、按 Grip 的那隻手是空的 → 把東西拿到那隻手上
+    private void TryTakeOutHovered(bool leftHand)
+    {
+        if (currentHoveredIndex < 0 || currentHoveredIndex >= slots.Count) return;
+        HexInventorySlotUI slot = slots[currentHoveredIndex];
+        if (slot == null || slot.SlotType != InventorySlotType.ItemSlot || !slot.HasItem) return;
+
+        XRBaseInteractor hand = leftHand ? leftDirectInteractor : rightDirectInteractor;
+        if (hand == null || !hand.isActiveAndEnabled) hand = leftHand ? leftRayInteractor : rightRayInteractor;
+        if (hand == null) return;
+        if (hand.hasSelection)
+        {
+            Debug.Log("[Inventory] 按了 Grip，但那隻手已經拿著東西");
+            return;
+        }
+
+        GameObject prefabToSpawn = slot.StoredPrefab;
+        GameObject instanceToActivate = slot.StoredSceneInstance;
+        Debug.Log($"[Inventory] Grip 抓出第 {currentHoveredIndex} 格（{slot.StoredItemId}）");
+        slot.ClearItem();   // 圖示暫時消失，放回去時會再出現
+        GameObject spawned = SpawnAndEquipItem(prefabToSpawn, instanceToActivate, hand, forceGrab: true);
+        if (spawned != null)
+        {
+            if (spawned.TryGetComponent(out WeaponPickup pickup)) pickup.OriginSlot = slot;
+            else   // 非武器的一般物品也一樣處理
+            {
+                if (!spawned.TryGetComponent(out InventoryReleaseWatcher watcher)) watcher = spawned.AddComponent<InventoryReleaseWatcher>();
+                watcher.Init(slot);
+            }
+        }
+        SendHaptic(leftHand, clickHapticAmp, clickHapticDur);
+        // 物品欄保持開著：放開 Grip 時看射線指哪裡決定放進去還是丟棄
+    }
+
+    // ── 抓出來的物品放手時的處理（WeaponPickup、InventoryReleaseWatcher 共用）──
+
+    /// <summary>放手時物品欄開著、射線指著格子 → 放進去（或放回原格），回傳 true；沒指著物品欄 → false（呼叫端去丟棄）</summary>
+    public static bool PlaceReleasedItem(VRInventoryItem item, HexInventorySlotUI origin)
+    {
+        if (item == null) return false;
+        foreach (var inv in FindObjectsByType<HexInventoryController>(FindObjectsSortMode.None))
+        {
+            if (!inv.IsOpen) continue;
+            HexInventorySlotUI hovered = inv.HoveredSlot;
+            if (hovered == null) return false;   // 物品欄開著但沒指到格子 = 丟棄
+
+            // 一般格：空的直接放；有東西就和原本那格對調
+            if (hovered.SlotType == InventorySlotType.ItemSlot)
+            {
+                if (TryPlaceInSlot(hovered, item, origin)) return true;
+                ShowSlotOccupiedMessage();
+            }
+            // 指著選單、圖鑑（或真的放不下）→ 放回原本那格
+            if (origin != null && !origin.HasItem) { origin.StoreItem(item); return true; }
+            foreach (var s in inv.slots)
+                if (s != null && s.SlotType == InventorySlotType.ItemSlot && !s.HasItem) { s.StoreItem(item); return true; }
+            return false;
+        }
+        return false;   // 物品欄已經關了 = 丟棄
+    }
+
+    // ── 放進有東西的格子：對調 / 順時針擠開 ──────────────
+
+    /// <summary>從物品欄抓出來的物品原本在哪一格（剛買、還沒放過的回傳 null）</summary>
+    public static HexInventorySlotUI GetOrigin(VRInventoryItem item)
+    {
+        if (item == null) return null;
+        if (item.TryGetComponent(out WeaponPickup wp)) return wp.PendingPurchase ? null : wp.OriginSlot;
+        if (item.TryGetComponent(out InventoryReleaseWatcher w)) return w.Origin;
+        return null;
+    }
+
+    static bool IsFreeItemSlot(HexInventorySlotUI s, HexInventorySlotUI except) =>
+        s != null && s != except && s.SlotType == InventorySlotType.ItemSlot && !s.HasItem;
+
+    static HexInventoryController OwnerOf(HexInventorySlotUI slot)
+    {
+        foreach (var inv in FindObjectsByType<HexInventoryController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (inv.slots.Contains(slot)) return inv;
+        return null;
+    }
+
+    /// <summary>從 start 開始順時針（照格子實際擺的位置算）的一般格，不含 start；選單、圖鑑跳過</summary>
+    float SlotAngle(HexInventorySlotUI s)
+    {
+        Vector3 p = transform.InverseTransformPoint(s.transform.position);
+        float a = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg;
+        return a < 0f ? a + 360f : a;
+    }
+
+    List<HexInventorySlotUI> ClockwiseItemSlotsAfter(HexInventorySlotUI start)
+    {
+        float startAngle = SlotAngle(start);
+        var list = new List<HexInventorySlotUI>();
+        foreach (var s in slots)
+            if (s != null && s != start && s.SlotType == InventorySlotType.ItemSlot) list.Add(s);
+        // 順時針 = 角度往下減
+        list.Sort((a, b) => Mathf.Repeat(startAngle - SlotAngle(a), 360f).CompareTo(Mathf.Repeat(startAngle - SlotAngle(b), 360f)));
+        return list;
+    }
+
+    /// <summary>這個物品能不能放進 target（空格 / 可以對調 / 順時針還有空位可以擠）</summary>
+    public static bool CanPlaceInSlot(HexInventorySlotUI target, HexInventorySlotUI origin)
+    {
+        if (target == null || target.SlotType != InventorySlotType.ItemSlot) return false;
+        if (!target.HasItem || IsFreeItemSlot(origin, target)) return true;
+        var inv = OwnerOf(target);
+        return inv != null && inv.ClockwiseItemSlotsAfter(target).Exists(s => !s.HasItem);
+    }
+
+    /// <summary>
+    /// 放進 target：空格直接放；有東西時
+    ///   有原格（從物品欄抓出來的）→ 兩個對調
+    ///   沒有原格（剛買的）→ 原本的東西順時針擠一格，那格也有東西就一路往下擠到第一個空格（選單、圖鑑跳過）
+    /// 放不下回傳 false，什麼都不動
+    /// </summary>
+    public static bool TryPlaceInSlot(HexInventorySlotUI target, VRInventoryItem item, HexInventorySlotUI origin)
+    {
+        if (target == null || item == null || target.SlotType != InventorySlotType.ItemSlot) return false;
+        if (!target.HasItem) { target.StoreItem(item); return true; }
+
+        if (IsFreeItemSlot(origin, target))
+        {
+            Debug.Log($"[Inventory] 對調：{target.StoredItemId} 移到原本的格子");
+            target.MoveItemTo(origin);
+            target.StoreItem(item);
+            return true;
+        }
+
+        var inv = OwnerOf(target);
+        if (inv == null) return false;
+        var order = inv.ClockwiseItemSlotsAfter(target);
+        int empty = order.FindIndex(s => !s.HasItem);
+        if (empty < 0) return false;   // 4 格都滿
+        for (int i = empty; i > 0; i--) order[i - 1].MoveItemTo(order[i]);
+        target.MoveItemTo(order[0]);
+        Debug.Log($"[Inventory] 順時針擠開 {empty + 1} 格，放進 {item.ItemId}");
+        target.StoreItem(item);
+        return true;
+    }
+
+    /// <summary>丟棄：放開物理掉到地上，落地後 Drop Vanish Seconds 秒消失</summary>
+    public static void DropAndVanish(GameObject go)
+    {
+        if (go == null) return;
+        if (go.TryGetComponent(out XRGrabInteractable g)) g.enabled = false;   // 掉下去途中不能再抓
+        if (go.TryGetComponent(out Rigidbody rb))
+        {
+            rb.isKinematic = false;
+            rb.useGravity = true;
+            rb.velocity = Vector3.zero;   // 直接掉下去，不是丟出去（升級到 Unity 6 時改成 rb.linearVelocity）
+            rb.angularVelocity = Vector3.zero;
+        }
+        if (!go.TryGetComponent(out InventoryDroppedItem d)) d = go.AddComponent<InventoryDroppedItem>();
+        d.Begin(s_DropVanishSeconds, s_DropMaxLifetime);
     }
 
     private bool IsActionPressed(InputActionProperty actionProp)
@@ -262,6 +481,8 @@ public class HexInventoryController : MonoBehaviour
         leftHoldTimer = 0f;
         rightHoldTimer = 0f;
         wasTriggerPressed = IsActionPressed(isLeftHand ? leftTriggerAction : rightTriggerAction);
+        wasLeftTakeOut = IsTakeOutPressed(true);     // 打開時已經按著的 Grip（例如手上拿著武器）不算
+        wasRightTakeOut = IsTakeOutPressed(false);
         currentHoveredIndex = -1;
 
         Transform origin = rayInteractor.rayOriginTransform != null ? rayInteractor.rayOriginTransform : rayInteractor.transform;
@@ -404,10 +625,15 @@ public class HexInventoryController : MonoBehaviour
                 return;
             }
 
-            // 手上拿著東西點到「已經有東西」的格子：不能取代原本的物品
+            // 手上拿著東西點到「已經有東西」的格子：
+            //   從物品欄抓出來的 → 兩個對調；剛買的 → 原本那個順時針擠一格（選單、圖鑑跳過）
             if (heldItem != null)
             {
-                ShowSlotOccupiedMessage();
+                HexInventorySlotUI origin = GetOrigin(heldItem);
+                if (!CanPlaceInSlot(slot, origin)) { ShowSlotOccupiedMessage(); return; }
+                ForceReleaseFromInteractor(holdingInteractor, heldItem);
+                TryPlaceInSlot(slot, heldItem, origin);
+                SuppressAndClose();
                 return;
             }
 
@@ -429,10 +655,21 @@ public class HexInventoryController : MonoBehaviour
 
     // --- 選單召喚與收起序列 ---
 
+    // 選單和圖鑑一次只能出來一個：叫選單時圖鑑在外面 → 先收圖鑑，收完再拿出選單
     public void ToggleMenuProp()
     {
-        if (menuProp == null || isMenuAnimating) return;
-        StartCoroutine(MenuSequenceRoutine(!isMenuOut));
+        if (menuProp == null || isMenuAnimating || isFieldGuideAnimating) return;
+        bool show = !isMenuOut;
+        if (show && isFieldGuideOut && fieldGuideProp != null)
+            StartCoroutine(CloseThenOpen(FieldGuideSequenceRoutine(false), MenuSequenceRoutine(true)));
+        else
+            StartCoroutine(MenuSequenceRoutine(show));
+    }
+
+    private IEnumerator CloseThenOpen(IEnumerator close, IEnumerator open)
+    {
+        yield return StartCoroutine(close);
+        yield return StartCoroutine(open);
     }
 
     private IEnumerator MenuSequenceRoutine(bool show)
@@ -497,10 +734,15 @@ public class HexInventoryController : MonoBehaviour
 
     // --- 圖鑑召喚（Appear -> open）與收起（close -> Disappear）序列 ---
 
+    // 叫圖鑑時選單在外面 → 先收選單，收完再拿出圖鑑
     public void ToggleFieldGuideProp()
     {
-        if (fieldGuideProp == null || isFieldGuideAnimating) return;
-        StartCoroutine(FieldGuideSequenceRoutine(!isFieldGuideOut));
+        if (fieldGuideProp == null || isFieldGuideAnimating || isMenuAnimating) return;
+        bool show = !isFieldGuideOut;
+        if (show && isMenuOut && menuProp != null)
+            StartCoroutine(CloseThenOpen(MenuSequenceRoutine(false), FieldGuideSequenceRoutine(true)));
+        else
+            StartCoroutine(FieldGuideSequenceRoutine(show));
     }
 
     private IEnumerator FieldGuideSequenceRoutine(bool show)
@@ -654,7 +896,7 @@ public class HexInventoryController : MonoBehaviour
         }
     }
 
-    private void SpawnAndEquipItem(GameObject prefab, GameObject sceneInstance, XRBaseInteractor targetInteractor)
+    private GameObject SpawnAndEquipItem(GameObject prefab, GameObject sceneInstance, XRBaseInteractor targetInteractor, bool forceGrab = false)
     {
         // 依接收道具的那隻手取得射線起點與朝向，與選單/圖鑑距離完全獨立
         bool isTargetLeft = (targetInteractor == leftDirectInteractor || targetInteractor == leftRayInteractor);
@@ -697,13 +939,14 @@ public class HexInventoryController : MonoBehaviour
             spawned.SetActive(true);
         }
 
-        if (autoGrabOnTakeOut && spawned != null && interactionManager != null && targetInteractor != null)
+        if ((autoGrabOnTakeOut || forceGrab) && spawned != null && interactionManager != null && targetInteractor != null)
         {
             if (spawned.TryGetComponent(out XRGrabInteractable grab))
             {
                 interactionManager.SelectEnter((IXRSelectInteractor)targetInteractor, (IXRSelectInteractable)grab);
             }
         }
+        return spawned;
     }
 
     /// <summary>格子已經有東西時的提示（WeaponPickup 拖放時也會用）</summary>
@@ -726,5 +969,85 @@ public class HexInventoryController : MonoBehaviour
         {
             interactor.SendHapticImpulse(amplitude, duration);
         }
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// 丟棄的物品：落地後過幾秒消失（掉進海裡直接消失）— 程式自動加，不用掛
+// ════════════════════════════════════════════════════════
+public class InventoryDroppedItem : MonoBehaviour
+{
+    float vanishSeconds = 1f;
+    float maxLifetime = 6f;
+    bool landed;
+    bool running;
+
+    public void Begin(float vanish, float maxLife)
+    {
+        vanishSeconds = vanish;
+        maxLifetime = maxLife;
+        if (running) return;
+        running = true;
+        StartCoroutine(Run());
+    }
+
+    void OnCollisionEnter(Collision c)
+    {
+        if (!c.collider.isTrigger) landed = true;
+    }
+
+    IEnumerator Run()
+    {
+        float t = 0f;
+        while (!landed && t < maxLifetime)
+        {
+            if (transform.position.y < SeaArea.WaterSurfaceY - 0.3f) break;   // 掉進海裡
+            t += Time.deltaTime;
+            yield return null;
+        }
+        if (landed) yield return new WaitForSeconds(vanishSeconds);
+        Destroy(gameObject);
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// 非武器的一般物品從物品欄抓出來時用（武器由 WeaponPickup 處理）— 程式自動加，不用掛
+// ════════════════════════════════════════════════════════
+public class InventoryReleaseWatcher : MonoBehaviour
+{
+    HexInventorySlotUI origin;
+    XRGrabInteractable grab;
+    VRInventoryItem item;
+    public HexInventorySlotUI Origin => origin;
+
+    public void Init(HexInventorySlotUI originSlot)
+    {
+        origin = originSlot;
+        grab = GetComponent<XRGrabInteractable>();
+        item = GetComponent<VRInventoryItem>();
+        if (grab)
+        {
+            grab.selectExited.RemoveListener(OnReleased);   // 同一個物品可能被抓出來很多次
+            grab.selectExited.AddListener(OnReleased);
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (grab) grab.selectExited.RemoveListener(OnReleased);
+    }
+
+    void OnReleased(SelectExitEventArgs args)
+    {
+        if (!gameObject.activeInHierarchy) return;   // 已經用扳機放進格子
+        StartCoroutine(AfterRelease());
+    }
+
+    IEnumerator AfterRelease()
+    {
+        yield return null;
+        if (grab && grab.isSelected) yield break;   // 又被抓起來
+        if (!gameObject.activeSelf || HexInventoryController.PlaceReleasedItem(item, origin)) yield break;
+        HexInventoryController.DropAndVanish(gameObject);
     }
 }
