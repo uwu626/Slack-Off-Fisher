@@ -68,3 +68,4 @@ hud_weapon_selected,手上武器：{0},Weapon: {0}
 inventory_slot_full,物品欄已滿，請選擇其他物品欄,This slot is taken. Choose another slot.
 boss_already_here,Boss 已經在場上了,The boss is already here
 dev_boss_summon,【開發】Boss 出現了！,[Dev] Boss summoned!
+reveal_new_fish,新發現！,New Discovery!

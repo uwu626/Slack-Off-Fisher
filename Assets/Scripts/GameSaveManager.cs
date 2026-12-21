@@ -68,6 +68,9 @@ public class GameSaveData
     public float qinWhaleMadMinWeight = 0f;     // qinWhaleMad 歷史最小重量
     public float stingrayHungMinWeight = 0f;    // stingrayHung 歷史最小重量
     public float chasmMinWeight = 0f;           // chasm 歷史最小重量
+
+    [Header("圖鑑已發現魚種（首次捕獲動畫用）")]
+    public List<string> discoveredFishIds = new List<string>(); // 已經發現過的魚種 ID（只記一次，不看數量）
 }
 
 public class GameSaveManager : MonoBehaviour
@@ -132,6 +135,7 @@ public class GameSaveManager : MonoBehaviour
     public static event Action<int> OnMoneyChanged;                         // 金錢變動事件
     public static event Action<string, float> OnFishCaughtRecorded;         // 釣魚紀錄更新事件
     public static event Action OnDataLoaded;                                // 讀檔完成事件
+    public static event Action<string> OnFishFirstDiscovered;               // 某魚種第一次被捕獲（參數：fishId）
 
     private void Awake()
     {
@@ -195,7 +199,20 @@ public class GameSaveManager : MonoBehaviour
     /// </summary>
     public bool RecordFishCaught(string fishId, float weight)
     {
+        return RecordFishCaught(fishId, weight, out _);
+    }
+
+    /// <summary>
+    /// 同上，另外回傳這次是不是「第一次」抓到這種魚（看 discoveredFishIds，不看數量，一次抓多隻也不會漏）
+    /// </summary>
+    public bool RecordFishCaught(string fishId, float weight, out bool isFirstCatch)
+    {
+        isFirstCatch = false;
         if (string.IsNullOrEmpty(fishId)) return false;
+
+        // 一定要在數量 +1 之前檢查：EnsureDataIntegrity 會把「數量 > 0」的魚補記成已發現
+        EnsureDataIntegrity();
+        bool alreadyDiscovered = data.discoveredFishIds.Contains(fishId);
 
         bool matched = false;
 
@@ -224,13 +241,33 @@ public class GameSaveManager : MonoBehaviour
             return false;
         }
 
+        // 首次發現判斷：只在 ID 對得上時才記錄
+        if (!alreadyDiscovered)
+        {
+            if (!data.discoveredFishIds.Contains(fishId)) data.discoveredFishIds.Add(fishId);
+            isFirstCatch = true;
+        }
+
         if (FieldGuideManager.Instance != null)
         {
             FieldGuideManager.Instance.SetFishCaught(fishId, true);
         }
 
         OnFishCaughtRecorded?.Invoke(fishId, weight);
+        if (isFirstCatch)
+        {
+            OnFishFirstDiscovered?.Invoke(fishId);
+        }
         return true;
+    }
+
+    /// <summary>
+    /// 這種魚是否已經在圖鑑中發現過
+    /// </summary>
+    public bool IsFishDiscovered(string fishId)
+    {
+        EnsureDataIntegrity();
+        return !string.IsNullOrEmpty(fishId) && data.discoveredFishIds.Contains(fishId);
     }
 
     private bool UpdateFishStats(ref int count, ref float maxWeight, ref float minWeight, float weight)
@@ -491,6 +528,26 @@ public class GameSaveManager : MonoBehaviour
         if (data.ownedToolIds == null)
         {
             data.ownedToolIds = new List<string>();
+        }
+
+        if (data.discoveredFishIds == null)
+        {
+            data.discoveredFishIds = new List<string>();
+        }
+
+        // 舊存檔相容：數量 > 0 但還沒記在已發現清單的魚，補記為已發現（不播動畫）
+        string[] allFishIds =
+        {
+            loachChenId, seaperchHuangId, aktopusesId, salamanderChangId, marlinChenId,
+            sauryYeeId, qinWhaleMadId, stingrayHungId, chasmId
+        };
+        foreach (string id in allFishIds)
+        {
+            if (string.IsNullOrEmpty(id) || data.discoveredFishIds.Contains(id)) continue;
+            if (TryGetFishRecord(id, out int count, out _, out _) && count > 0)
+            {
+                data.discoveredFishIds.Add(id);
+            }
         }
 
         if (data.inventorySlotIds == null || data.inventorySlotIds.Length != GENERAL_SLOT_COUNT)

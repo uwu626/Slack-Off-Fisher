@@ -586,6 +586,135 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1674750410}
   m_SourcePrefab: {fileID: 100100000, guid: 5877aa80e464b634b995c45106090065, type: 3}
+--- !u!1 &324052117
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 324052119}
+  - component: {fileID: 324052118}
+  m_Layer: 0
+  m_Name: BGM
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!82 &324052118
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 324052117}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 835235269900484030, guid: d4c4ffc7be4f213439464ae76b63b2d6, type: 2}
+  m_audioClip: {fileID: 8300000, guid: 6bee4aa3050047e45a3c5656f1f71586, type: 3}
+  m_Resource: {fileID: 8300000, guid: 6bee4aa3050047e45a3c5656f1f71586, type: 3}
+  m_PlayOnAwake: 1
+  m_Volume: 0.5
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!4 &324052119
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 324052117}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.4770603, y: 8.325411, z: -15.512994}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &405025201 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4423202953133569621, guid: cdd3949d816fb09459945c745806059a, type: 3}
@@ -2154,6 +2283,7 @@ GameObject:
   - component: {fileID: 1896546310}
   - component: {fileID: 1896546314}
   - component: {fileID: 1896546315}
+  - component: {fileID: 1896546316}
   m_Layer: 0
   m_Name: GameSystem
   m_TagString: Untagged
@@ -2356,6 +2486,44 @@ MonoBehaviour:
   deathDarkness: 0.85
   damageColor: {r: 0.8, g: 0, b: 0, a: 0.35}
   damageFlashTime: 0.35
+--- !u!114 &1896546316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1896546309}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 861adbc7d2263514cb09d9f61fc3a02e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  dimInDuration: 1
+  popInDuration: 0.5
+  showDuration: 5
+  popOutDuration: 1
+  maxDimAlpha: 0.7
+  dimColor: {r: 0, g: 0, b: 0, a: 1}
+  rotateSpeed: 90
+  spawnDistance: 1.2
+  followHead: 0
+  bouncyScale: 1
+  maxViewAngle: 45
+  maxSpawnDistance: 3
+  scaleTextWithDistance: 1
+  revealSound: {fileID: 8300000, guid: d867273006bc25047b5e3031af9c9091, type: 3}
+  revealVolume: 1
+  revealOutput: {fileID: 6122800744558727800, guid: d4c4ffc7be4f213439464ae76b63b2d6, type: 2}
+  musicSources: []
+  musicDuckRatio: 0.3
+  musicFadeTime: 0.4
+  font: {fileID: 0}
+  titleColor: {r: 1, g: 0.85, b: 0.3, a: 1}
+  nameColor: {r: 1, g: 1, b: 1, a: 1}
+  titleFontSize: 0.9
+  nameFontSize: 1.3
+  textGap: 0.06
+  testFish: {fileID: 0}
 --- !u!1 &2001709850 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e351e13e8eca13a4ba5c2e0fdb9743cf, type: 3}
@@ -7213,7 +7381,7 @@ MonoBehaviour:
   leftTakeOutAction:
     m_UseReference: 0
     m_Action:
-      m_Name: 
+      m_Name: Left Take Out
       m_Type: 0
       m_ExpectedControlType: 
       m_Id: cadabb15-123e-475b-b762-3d09745a8b7c
@@ -7225,7 +7393,7 @@ MonoBehaviour:
   rightTakeOutAction:
     m_UseReference: 0
     m_Action:
-      m_Name: 
+      m_Name: Right Take Out
       m_Type: 0
       m_ExpectedControlType: 
       m_Id: 0184b76f-0bd4-4fb5-8e8a-3f85d4d341d8
@@ -13136,7 +13304,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ddf18ce27f31d784cb40e89c05732308, type: 3}
+  m_Sprite: {fileID: 21300000, guid: c264c7ce9d6ee18409535dbf2b349f87, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -26353,6 +26521,7 @@ MonoBehaviour:
     qinWhaleMadMinWeight: 0
     stingrayHungMinWeight: 0
     chasmMinWeight: 0
+    discoveredFishIds: []
 --- !u!1 &5862324768325011694
 GameObject:
   m_ObjectHideFlags: 0
@@ -37939,3 +38108,4 @@ SceneRoots:
   - {fileID: 1272334664}
   - {fileID: 1661294892}
   - {fileID: 1896546313}
+  - {fileID: 324052119}
