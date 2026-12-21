@@ -11,7 +11,7 @@
 //     炸彈：碰到東西或落到海面就爆炸結算，落水會噴水花（C9 FeedbackFX）
 //     漁網：飛行時網口朝下、慢慢張開到範圍大小，有空氣阻力；
 //           落水後往下沉（水的阻力很大），沉下去途中碰到的魚才算網到，沉到底才結算
-//   召喚道具            ：落到海面 → 召喚 Boss 並消耗；撞到島 = 未命中，道具回到手上
+//   召喚道具            ：落到海面 → 召喚 Boss 並消耗；撞到島 → 掉在地上（扣一個），撿起來還你（BossBaitGroundPickup）
 // 命中輔助（單體武器）：
 //   hitAssistRadius：判定變成「沿飛行路徑掃過的一根粗管子」，擦過魚身旁邊也算中（也避免飛太快穿過去）
 //   homing：入水後會往附近的魚稍微轉彎
@@ -87,6 +87,11 @@ public class Projectile : MonoBehaviour
     float netOpenScale = 1f;
     bool netSinking;
     float netSinkStartY;
+    /// <summary>投擲物被丟出去（工具資料, 出手位置）：音效用</summary>
+    public static event System.Action<ToolData, Vector3> OnLaunched;
+    /// <summary>炸彈爆炸（工具資料, 爆炸位置, 是否在水裡）：音效用</summary>
+    public static event System.Action<ToolData, Vector3, bool> OnBombExploded;
+
     readonly HashSet<IDamageable> netCaught = new();
 
     // 炸彈引信
@@ -126,6 +131,7 @@ public class Projectile : MonoBehaviour
 
         Vector3 p = transform.position;
         if (fuseInWater) FeedbackFX.Splash(new Vector3(p.x, waterSurfaceY, p.z), tool.areaRadius);
+        OnBombExploded?.Invoke(tool, p, fuseInWater);   // A5b SfxManager 播爆炸聲
         Resolve(AreaDamage(fuseInWater ? waterSurfaceY : p.y));
     }
     ToolData tool;
@@ -163,6 +169,7 @@ public class Projectile : MonoBehaviour
         Vector3 flat = Vector3.ProjectOnPlane(velocity, Vector3.up);
         areaYaw = flat.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(flat) : Quaternion.identity;
         if (IsNet) PrepareNet();
+        OnLaunched?.Invoke(data, transform.position);   // A5b SfxManager 播投擲聲
     }
 
     bool IsNet => tool != null && tool.isNet && tool.areaRadius > 0f;
@@ -294,7 +301,7 @@ public class Projectile : MonoBehaviour
         if (tool.isBossSummon)
         {
             if (isWater) Resolve(TrySummonBoss());
-            else if (!other.isTrigger) Resolve(false);   // 丟到島上：沒召喚，道具回到手上
+            else if (!other.isTrigger) DropBossBaitOnGround();   // 丟到島上：掉在地上，要走過去撿
             return;
         }
 
@@ -387,6 +394,17 @@ public class Projectile : MonoBehaviour
         if (!netVisual) return;
         float e = 1f - (1f - t01) * (1f - t01);   // 先快後慢地張開
         netVisual.localScale = netVisualBaseScale * Mathf.Lerp(1f, netOpenScale, e);
+    }
+
+    // Boss 召喚道具（相機）丟到地上：扣掉一個，相機留在地上變成可以撿的物品（BossBaitGroundPickup）
+    void DropBossBaitOnGround()
+    {
+        resolved = true;
+        owner.ReportResult(false);
+        if (WeaponInventory.Instance) WeaponInventory.Instance.ConsumeBossSummonItem();
+        WeaponInventory.ShowMessage(Loc.Get("boss_bait_dropped", "相機掉在地上了，走過去撿起來"));
+        enabled = false;
+        gameObject.AddComponent<BossBaitGroundPickup>();
     }
 
     bool TrySummonBoss()

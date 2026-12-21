@@ -2,7 +2,9 @@
 // [B｜介面] DeathScreenUI    資料夾：Scripts/B_UI
 // 用途：死亡畫面（文字 + 倒數 + 淡出淡入）與受傷時的紅色閃光
 // 重要：VR 看不到 Screen Space - Overlay 的 Canvas，所以這裡用 World Space，
-//       掛在頭盔相機前方 0.2 公尺，頭轉到哪畫面就跟到哪
+//       掛在頭盔相機前方 distance 公尺（預設 1.5），頭轉到哪畫面就跟到哪
+//       2026-12-22：原本 0.2 公尺太近（VR 裡眼睛對不到焦）。改成 1.5 公尺並等比例放大，看起來一樣大；
+//       畫面改成永遠畫在最上層（ZTest Always），所以不會被牆、Boss 擋住
 // 用法：什麼都不用做，PlayerHealth 開始時會自動生成一個（物件名 DeathScreen (Auto)）
 //       想自己調字型或距離：在場景放一個空物件掛這支腳本，再拖到 PlayerHealth 的 Death Screen 欄位
 // ════════════════════════════════════════════════════════
@@ -16,8 +18,10 @@ public class DeathScreenUI : MonoBehaviour
     [Header("外觀")]
     [Tooltip("留空會自動用專案裡的思源宋體（SourceHanSerif-Medium SDF）")]
     public TMP_FontAsset font;
-    [Tooltip("畫面離眼睛多遠（公尺）。太遠會被牆擋住")]
-    public float distance = 0.2f;
+    [Tooltip("畫面離眼睛多遠（公尺）。整塊會等比例放大，看起來一樣大，只是眼睛對焦比較舒服；永遠畫在最上層，不會被牆擋住")]
+    public float distance = 1.5f;
+    [Tooltip("文字大小倍率（1 = 原本的大小）")]
+    public float textScale = 1f;
     [Tooltip("倒數文字，{0} 會換成秒數")]
     public string countdownFormat = "{0} 秒後在小屋前復活";
 
@@ -53,12 +57,14 @@ public class DeathScreenUI : MonoBehaviour
         if (!font) font = Resources.Load<TMP_FontAsset>("Fonts & Materials/SourceHanSerif-Medium SDF");
         if (!font) font = TMP_Settings.defaultFontAsset;
 
-        // 1 單位 = 0.2 mm，整塊 4m x 4m，在 0.2m 距離一定蓋滿視野
+        // 原本：在 0.2m 距離時 1 單位 = 0.2 mm（整塊 4m x 4m 蓋滿視野）
+        // 現在依距離等比例放大，不管放多遠看起來都一樣大
+        float d = Mathf.Max(0.05f, distance);
         var root = new GameObject("DeathCanvas", typeof(RectTransform));
         root.transform.SetParent(cam.transform, false);
-        root.transform.localPosition = new Vector3(0f, 0f, distance);
+        root.transform.localPosition = new Vector3(0f, 0f, d);
         root.transform.localRotation = Quaternion.identity;
-        root.transform.localScale = Vector3.one * 0.0002f;
+        root.transform.localScale = Vector3.one * (0.0002f * d / 0.2f);
         canvas = root.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.sortingOrder = 1000;
@@ -66,10 +72,23 @@ public class DeathScreenUI : MonoBehaviour
 
         black = MakeImage(root.transform, "Black", new Color(0, 0, 0, 0));
         red = MakeImage(root.transform, "DamageFlash", new Color(damageColor.r, damageColor.g, damageColor.b, 0));
-        title = MakeText(root.transform, "Title", 150, new Vector2(0, 120));
-        countdown = MakeText(root.transform, "Countdown", 80, new Vector2(0, -80));
+        title = MakeText(root.transform, "Title", 150 * textScale, new Vector2(0, 120 * textScale));
+        countdown = MakeText(root.transform, "Countdown", 80 * textScale, new Vector2(0, -80 * textScale));
+
+        // 永遠畫在最上層：不會被牆、島、Boss 擋住
+        foreach (var img in new[] { black, red }) img.material = OnTop(img.material);
+        foreach (var t in new[] { title, countdown }) t.fontSharedMaterial = OnTop(t.fontSharedMaterial);
 
         canvas.enabled = false;   // 平常不顯示，省效能
+    }
+
+    static Material OnTop(Material src)
+    {
+        if (!src) return src;
+        var m = new Material(src) { name = src.name + " (OnTop)" };
+        m.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+        m.renderQueue = 4000;
+        return m;
     }
 
     Image MakeImage(Transform parent, string name, Color c)
@@ -90,7 +109,7 @@ public class DeathScreenUI : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var rt = (RectTransform)go.transform;
-        rt.sizeDelta = new Vector2(3000f, 300f);
+        rt.sizeDelta = new Vector2(3000f, 300f) * Mathf.Max(1f, textScale);
         rt.anchoredPosition = pos;
         var t = go.AddComponent<TextMeshProUGUI>();
         if (font) t.font = font;

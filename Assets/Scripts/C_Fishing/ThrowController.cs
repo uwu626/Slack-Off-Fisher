@@ -135,7 +135,7 @@ public class ThrowController : MonoBehaviour
                 {
                     if (trigger < triggerReleaseThreshold) waitTriggerRelease = false;
                 }
-                else if (trigger > triggerPressThreshold) BeginAim();
+                else if (trigger > triggerPressThreshold && !HexInventoryController.AnyItemHeld) BeginAim();   // 手上拿著物品欄的東西時不生武器
                 break;
 
             case State.Aiming:

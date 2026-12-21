@@ -110,7 +110,73 @@ public class HexInventoryController : MonoBehaviour
     public static bool AnyOpen => s_OpenCount > 0;
     static int s_OpenCount;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { s_OpenCount = 0; OnStoredItemSelected = null; }
+    static void ResetStatics()
+    {
+        s_OpenCount = 0; OnStoredItemSelected = null;
+        s_TakenOut.Clear();
+        s_LeftGripWatch?.Dispose(); s_RightGripWatch?.Dispose();
+        s_LeftGripWatch = s_RightGripWatch = null;
+    }
+
+    // ── 手上拿著從物品欄 / 商店拿出來的實體（2026-12-22 加）──────────────
+    // 1. ThrowController 用 AnyItemHeld 判斷：手上拿著物品時按扳機不會再生出武器
+    // 2. ReleaseIfGripUp：保險機制，Grip 已經放開但 XRI 沒有讓物品離手（卡在手上）時，強制放手
+    //    放手後走原本的流程（放進物品欄 / 丟棄）
+    static readonly List<XRGrabInteractable> s_TakenOut = new List<XRGrabInteractable>();
+    static InputAction s_LeftGripWatch, s_RightGripWatch;
+
+    /// <summary>登記一個「從物品欄 / 商店拿出來的實體」（WeaponPickup、InventoryReleaseWatcher 呼叫）</summary>
+    public static void TrackTakenOut(XRGrabInteractable g)
+    {
+        if (g && !s_TakenOut.Contains(g)) s_TakenOut.Add(g);
+    }
+
+    /// <summary>有任何一隻手正拿著從物品欄 / 商店拿出來的實體</summary>
+    public static bool AnyItemHeld
+    {
+        get
+        {
+            s_TakenOut.RemoveAll(g => !g);
+            foreach (var g in s_TakenOut) if (g.isSelected) return true;
+            return false;
+        }
+    }
+
+    /// <summary>每幀呼叫：抓著物品的那隻手 Grip 已經放開超過 0.25 秒，還沒離手 → 強制放手</summary>
+    public static void ReleaseIfGripUp(XRGrabInteractable grab, ref float gripUpTime)
+    {
+        if (!grab || !grab.isSelected) { gripUpTime = 0f; return; }
+        var interactor = grab.firstInteractorSelecting;
+        var comp = interactor as Component;
+        var t = comp ? comp.transform : null;
+        if (IsGripHeld(t)) { gripUpTime = 0f; return; }
+
+        gripUpTime += Time.unscaledDeltaTime;
+        if (gripUpTime < 0.25f) return;
+        gripUpTime = 0f;
+        var manager = grab.interactionManager;
+        if (manager == null || interactor == null) return;
+        Debug.Log($"[Inventory] Grip 已放開但 {grab.name} 還黏在手上，強制放手");
+        manager.SelectExit(interactor, (IXRSelectInteractable)grab);
+    }
+
+    static bool IsGripHeld(Transform interactor)
+    {
+        if (s_LeftGripWatch == null)
+        {
+            s_LeftGripWatch = new InputAction("LeftGripWatch", InputActionType.Button, "<XRController>{LeftHand}/{GripButton}");
+            s_RightGripWatch = new InputAction("RightGripWatch", InputActionType.Button, "<XRController>{RightHand}/{GripButton}");
+            s_LeftGripWatch.Enable(); s_RightGripWatch.Enable();
+        }
+        bool left = s_LeftGripWatch.IsPressed(), right = s_RightGripWatch.IsPressed();
+        // 從物件名稱判斷是哪一隻手（XR Origin 底下的 Left / Right Controller）
+        for (var p = interactor; p != null; p = p.parent)
+        {
+            if (p.name.Contains("Left")) return left;
+            if (p.name.Contains("Right")) return right;
+        }
+        return left || right;   // 分不出哪隻手：任一隻按著都算
+    }
     /// <summary>空手點「有東西的格子」時先問這個；回傳 true = 已處理（例如切換武器），就不把物品拿出來</summary>
     public static System.Func<HexInventorySlotUI, bool> OnStoredItemSelected;
     public bool IsOpen => isOpen;
@@ -326,6 +392,7 @@ public class HexInventoryController : MonoBehaviour
         GameObject spawned = SpawnAndEquipItem(prefabToSpawn, instanceToActivate, hand, forceGrab: true);
         if (spawned != null)
         {
+            if (spawned.TryGetComponent(out XRGrabInteractable takenGrab)) TrackTakenOut(takenGrab);
             if (spawned.TryGetComponent(out WeaponPickup pickup)) pickup.OriginSlot = slot;
             else   // 非武器的一般物品也一樣處理
             {
@@ -1040,11 +1107,14 @@ public class InventoryReleaseWatcher : MonoBehaviour
     VRInventoryItem item;
     public HexInventorySlotUI Origin => origin;
 
+    float gripUpTime;
+
     public void Init(HexInventorySlotUI originSlot)
     {
         origin = originSlot;
         grab = GetComponent<XRGrabInteractable>();
         item = GetComponent<VRInventoryItem>();
+        HexInventoryController.TrackTakenOut(grab);
         if (grab)
         {
             grab.selectExited.RemoveListener(OnReleased);   // 同一個物品可能被抓出來很多次
@@ -1056,6 +1126,8 @@ public class InventoryReleaseWatcher : MonoBehaviour
     {
         if (grab) grab.selectExited.RemoveListener(OnReleased);
     }
+
+    void Update() => HexInventoryController.ReleaseIfGripUp(grab, ref gripUpTime);   // 卡在手上的保險
 
     void OnReleased(SelectExitEventArgs args)
     {

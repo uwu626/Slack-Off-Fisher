@@ -377,6 +377,7 @@ public class WeaponPickup : MonoBehaviour
     float refusedFloatSeconds = 8f;   // 拖到有東西的格子後，武器在原地浮幾秒等你重抓
     float seaDropDepth = 0.3f;
     bool dropped;
+    float gripUpTime;
 
     /// <summary>從哪一格拿出來的（放手時指著不能放的格子 → 放回這格）。HexInventoryController 拿出時設定</summary>
     public HexInventorySlotUI OriginSlot { get; set; }
@@ -403,6 +404,7 @@ public class WeaponPickup : MonoBehaviour
         // 從物品欄拿出來時物件重新啟用，IgnoreCollision 會失效，每次啟用都設一次
         WeaponShopItem.IgnorePlayer(gameObject);
         if (grab) grab.selectExited.AddListener(OnReleased);
+        HexInventoryController.TrackTakenOut(grab);
     }
 
     void OnDisable()
@@ -487,7 +489,12 @@ public class WeaponPickup : MonoBehaviour
 
     void Update()
     {
-        if (dropped || (grab && grab.isSelected)) return;
+        if (dropped) return;
+        if (grab && grab.isSelected)
+        {
+            HexInventoryController.ReleaseIfGripUp(grab, ref gripUpTime);   // Grip 放開了卻卡在手上的保險
+            return;
+        }
         // 保險：被什麼東西推進海裡（還沒買的直接消失，買過的當作丟棄）
         if (transform.position.y < SeaArea.WaterSurfaceY - seaDropDepth)
         {

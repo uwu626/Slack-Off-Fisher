@@ -312,6 +312,15 @@ public class WeaponInventory : MonoBehaviour
         return true;
     }
 
+    /// <summary>掉在地上的相機被撿回來（BossBaitGroundPickup 呼叫）：還一個，不用付錢</summary>
+    public void RestoreBossSummonItem()
+    {
+        var save = GetSave();
+        if (save) { save.Data.bossSummonItemCount++; save.SaveGame(); }
+        else localBossItems++;
+        OnChanged?.Invoke();
+    }
+
     /// <summary>Boss 召喚成功時由 Projectile 呼叫</summary>
     public void ConsumeBossSummonItem()
     {
