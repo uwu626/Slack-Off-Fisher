@@ -31,7 +31,7 @@ public class ThrowController : MonoBehaviour
     public float triggerPressThreshold = 0.7f;
     public float triggerReleaseThreshold = 0.3f;
     [Tooltip("全部武器共用的力道倍率（乘在 ToolData 的力道上）。2.5 = 原本的 2.5 倍")]
-    public float throwPowerMultiplier = 2.5f;
+    public float throwPowerMultiplier = 2.8f;
     [Tooltip("勾選：開始時手上沒有武器（不管 Current Tool 填什麼），要到小屋拿")]
     public bool startEmptyHanded = true;
 
@@ -41,7 +41,7 @@ public class ThrowController : MonoBehaviour
              "不勾：原本的純物理投擲（手甩多快、往哪甩就飛多遠，很難控制）")]
     public bool assistedAim = true;
     [Tooltip("輔助模式的出手速度（m/s）。越大丟越遠：16 → 斜 45 度約 26 公尺")]
-    public float assistLaunchSpeed = 16f;
+    public float assistLaunchSpeed = 18f;
     [Tooltip("放開時用「幾秒前」的手把方向（甩手那一下會讓手把轉向，往回看才是你原本瞄的方向）")]
     [Range(0f, 0.4f)] public float assistAimLookback = 0.15f;
     [Tooltip("輔助模式也要甩一下才丟（手速超過 Min Throw Speed）；不勾 = 放開扳機就丟")]

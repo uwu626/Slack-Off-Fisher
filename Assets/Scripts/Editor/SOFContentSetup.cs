@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════
+﻿// ════════════════════════════════════════════════════════
 // SOF 一鍵設定（Editor 專用）    資料夾：Scripts/Editor
 // 選單：SOF > 一鍵設定魚、武器、Boss
 // 會做的事（可以重複執行，每次都會照下面的表重新套用）：
@@ -7,7 +7,7 @@
 //   3. RarityData 血量：普通 3、稀有 10、史詩 20、傳說(Boss) 100
 //   4. 武器 Prefab（Assets/Prefab/Weapons）＋ ToolData（Assets/Data/Tools）
 //      魚叉沿用原本的「木製魚叉.asset」，場景裡 ThrowController 的參照不用改
-//   5. Boss Prefab（Assets/Prefab/Boss_Octopus.prefab）
+//   5. Boss Prefab（Assets/Prefab/Boss_Octopus.prefab）→ 交給 SOFBossSetup（新模型 SMC_Boss）
 //   6. WeaponCatalog（Assets/Data/Resources/WeaponCatalog.asset）
 //   7. 武器圖示（Assets/Data/Tools/Icons，物品欄格子裡顯示用）
 // 想改數值：改下面的表，再執行一次選單
@@ -77,12 +77,12 @@ public static class SOFContentSetup
 
     static readonly ToolSpec BossItem = new()
     {
-        id = "boss_bait", name = "Boss 召喚道具", model = null, assetPath = ToolsFolder + "/Tool_BossBait.asset",
+        id = "boss_bait", name = "Boss 召喚道具", model = "Assets/Model/Others/smc camera.glb", assetPath = ToolsFolder + "/Tool_BossBait.asset",
         price = 80000, damage = 0, area = 0f, force = 1.3f, length = 0.3f, shape = Shape.Ball, summon = true,
     };
 
-    const string BossModel = F + "4-Boss/smc/octopus/source/octopus rig 07.fbx";
-    const string BossAnimator = F + "4-Boss/smc/octopus/source/Test smc.controller";
+    const string BossModel = F + "4-Boss/SMC_Boss.fbx";   // 實際設定在 SOFBossSetup
+    const string BossAnimator = "Assets/Animation/SMC_Boss.controller";
 
     [MenuItem("SOF/一鍵設定魚、武器、Boss")]
     public static void Run()
@@ -146,6 +146,10 @@ public static class SOFContentSetup
             chasm.maxWeight = BossFish.max;
             chasm.rewardMultiplier = BossFish.mult;
             chasm.rarity = BossFish.rarity;
+            // 首次打倒的展示動畫用：Boss 模型（30 公尺），縮成 0.05 倍 ≈ 1.5 公尺展示
+            var bossModel = AssetDatabase.LoadAssetAtPath<GameObject>(SOFBossSetup.ModelPath);
+            if (bossModel) { chasm.modelPrefab = bossModel; chasm.modelScale = 0.05f; chasm.modelYawOffset = 0f; }
+            else log.Add($"⚠ 找不到 Boss 模型 {SOFBossSetup.ModelPath}，打倒展示只會顯示文字");
             EditorUtility.SetDirty(chasm);
             BossSpecies = chasm;
             log.Add("✔ Boss 章弒冥：1000~1533kg，打倒時記錄圖鑑");
@@ -256,41 +260,8 @@ public static class SOFContentSetup
     }
 
     // ── Boss ────────────────────────────────────
-    static GameObject BuildBossPrefab(List<string> log)
-    {
-        var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(BossModel);
-        var root = new GameObject("Boss_Octopus");
-        KeepSettings(root.AddComponent<BossController>(), BossPrefabPath);   // 重跑時保留血量等你調過的數值
-
-        GameObject model;
-        if (modelAsset)
-        {
-            model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
-            model.transform.SetParent(root.transform, false);   // SampleScene 裡縮放是 1
-            var anim = model.GetComponentInChildren<Animator>();
-            var ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(BossAnimator);
-            if (anim && ctrl) anim.runtimeAnimatorController = ctrl;
-        }
-        else
-        {
-            model = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Object.DestroyImmediate(model.GetComponent<Collider>());
-            model.transform.SetParent(root.transform, false);
-            model.transform.localScale = new Vector3(4f, 4f, 4f);
-            log.Add($"⚠ 找不到 Boss 模型 {BossModel}，用膠囊代替");
-        }
-        foreach (var c in model.GetComponentsInChildren<Collider>()) c.enabled = false;
-
-        Bounds b = CalcBounds(model);
-        var box = root.AddComponent<BoxCollider>();
-        box.center = b.center;
-        box.size = b.size;
-
-        var prefab = PrefabUtility.SaveAsPrefabAsset(root, BossPrefabPath);
-        Object.DestroyImmediate(root);
-        log.Add($"✔ Boss Prefab：大小約 {b.size.x:0.0} x {b.size.y:0.0} x {b.size.z:0.0} m，血量 100");
-        return prefab;
-    }
+    // 2026-12-21：Boss 換成新模型 SMC_Boss，整套設定（動畫、碰撞體、攻擊）交給 SOFBossSetup
+    static GameObject BuildBossPrefab(List<string> log) => SOFBossSetup.BuildBossPrefab(log);
 
     // ── 圖示：用暫時的相機把模型拍成透明背景的 PNG ──
     static Sprite MakeIcon(GameObject modelAsset, string id, List<string> log)

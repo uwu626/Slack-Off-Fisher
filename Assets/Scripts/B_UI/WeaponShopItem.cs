@@ -13,7 +13,8 @@
 //   - 丟棄：物品欄開著，射線指武器格按住 Grip → 手上抓著實體、格子圖示暫時消失
 //           放開 Grip 時射線指著空格 = 放進那格；沒指著物品欄 = 掉在地上，落地 1 秒後消失（回小屋可免費再拿）
 // 掛在哪：小屋裡的 4 把展示武器各掛一個（選取 → Add Component → Weapon Shop Item，會自動判斷是哪把、補元件）
-//         沒掛的話，名稱是 Weapon_harpoon / Weapon_trident / Weapon_net / Weapon_bomb 的物件執行時會自動加上
+//         沒掛的話，名稱是 Weapon_harpoon / Weapon_trident / Weapon_net / Weapon_bomb / Weapon_boss_bait 的物件執行時會自動加上
+//         Boss 召喚道具（smc camera，$80,000）也是同一套：要先買炸彈才能買，可以重複買（每次 +1 個）
 // 展示品：不受重力、不會被撞動，玩家也可以直接穿過（不會被卡住）
 // 上游：A8 WeaponInventory（TryBuy、Owns）、D5 WeaponCatalog（ToolData）
 // 下游：WeaponPickup（複製品，同一個檔案）、HexInventoryController（VRInventoryItem 存進格子）
@@ -32,6 +33,8 @@ public class WeaponShopItem : MonoBehaviour
     [Header("價格牌")]
     [Tooltip("價格牌在武器上方多高（公尺）")]
     public float labelHeight = 0.35f;
+    [Tooltip("價格牌至少要離模型最高點多高（公尺）：模型比較高的（例如 Boss 召喚道具）價格牌才不會卡在模型裡")]
+    public float labelAboveModel = 0.2f;
     public float labelFontSize = 0.06f;   // 公尺
     public Color labelColor = new Color(1f, 0.9f, 0.4f);
     public Color ownedColor = new Color(0.6f, 1f, 0.6f);
@@ -68,6 +71,20 @@ public class WeaponShopItem : MonoBehaviour
             Debug.LogWarning($"[Shop] {go.name} 沒有掛 WeaponShopItem，已自動加上（{id}）。建議手動掛上去，才能在 Inspector 調價格牌");
             GameManager.ReportAutoCreated("WeaponShopItem");
         }
+
+        // Boss 召喚道具：場景裡直接擺的 smc camera 模型（沒有 Projectile）也自動變成展示品
+        foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            var go = t.gameObject;
+            if (!go.scene.IsValid()) continue;
+            string n = go.name.ToLowerInvariant();
+            if (!(n.StartsWith("smc camera") || n.StartsWith("weapon_boss_bait"))) continue;
+            if (go.GetComponent<WeaponShopItem>() || go.GetComponent<WeaponPickup>()) continue;
+            if (t.parent && t.parent.GetComponentInParent<WeaponShopItem>()) continue;   // 已經是展示品裡的子物件
+            var shop = go.AddComponent<WeaponShopItem>();
+            shop.toolId = "boss_bait";
+            Debug.Log($"[Shop] {go.name} 自動設成 Boss 召喚道具展示品（$80,000，要先買炸彈）");
+        }
     }
 
     // ── 編輯器：加元件時自動判斷武器、補元件 ──────────
@@ -84,6 +101,7 @@ public class WeaponShopItem : MonoBehaviour
         if (n.Contains("harpoon") || n.Contains("spear")) return "harpoon";
         if (n.Contains("net")) return "net";
         if (n.Contains("bomb")) return "bomb";
+        if (n.Contains("boss") || n.Contains("bait") || n.Contains("smc")) return "boss_bait";
         return "";
     }
 
@@ -139,7 +157,7 @@ public class WeaponShopItem : MonoBehaviour
         tool = catalog ? catalog.FindById(toolId) : null;
         if (!tool)
         {
-            Debug.LogError($"[Shop] {name}：找不到 Tool Id「{toolId}」的武器資料，請在 Inspector 設定（harpoon / trident / net / bomb）", this);
+            Debug.LogError($"[Shop] {name}：找不到 Tool Id「{toolId}」的武器資料，請在 Inspector 設定（harpoon / trident / net / bomb / boss_bait）", this);
             enabled = false;
             return;
         }
@@ -147,7 +165,19 @@ public class WeaponShopItem : MonoBehaviour
         IgnorePlayer(gameObject);
         BuildLabel();
         RefreshLabel();
+
+        // 價格牌高度：至少在模型最高點上面 labelAboveModel 公尺
+        var rs = GetComponentsInChildren<Renderer>();
+        if (rs.Length > 0)
+        {
+            float top = rs[0].bounds.max.y;
+            for (int i = 1; i < rs.Length; i++) top = Mathf.Max(top, rs[i].bounds.max.y);
+            labelOffsetY = Mathf.Max(labelHeight, top + labelAboveModel - homePos.y);
+        }
+        else labelOffsetY = labelHeight;
     }
+
+    float labelOffsetY = -1f;
 
     /// <summary>武器和玩家身體互不碰撞：玩家走過去不會被卡住，也不會把武器擠走</summary>
     public static void IgnorePlayer(GameObject go)
@@ -280,7 +310,7 @@ public class WeaponShopItem : MonoBehaviour
             transform.SetPositionAndRotation(homePos, homeRot);
 
         if (!label) return;
-        label.transform.position = homePos + Vector3.up * labelHeight;
+        label.transform.position = homePos + Vector3.up * (labelOffsetY >= 0f ? labelOffsetY : labelHeight);
         var cam = Camera.main;
         if (cam)
         {

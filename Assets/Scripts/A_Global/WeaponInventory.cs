@@ -20,7 +20,9 @@
 //   +      → 金錢 +$10000
 //   F1~F3  → 購買 三叉戟 / 漁網 / 炸彈（會扣錢）
 //   F4     → 購買 Boss 召喚道具（會扣錢）
-//   F5     → 【測試 Boss】場上的魚全部消失，Boss 直接出現在出生點（離岸一小段距離；不扣錢、不用道具）
+//   F5     → 【測試 Boss】場上的魚全部消失，Boss 直接出現在出生點（不扣錢、不用道具）
+//   F6     → 【測試 Boss】直接打倒場上的 Boss（會播 Die、存檔、記圖鑑）
+//   F7 / F8 → 【測試 Boss】叫 Boss 立刻投石 / 抓人
 // ════════════════════════════════════════════════════════
 using System;
 using System.Collections.Generic;
@@ -78,10 +80,14 @@ public class WeaponInventory : MonoBehaviour
     public string devBuyBossItemKey = "<Keyboard>/f4";
     [Tooltip("【測試 Boss】清場並叫出 Boss（不扣錢、不用道具）")]
     public string devSummonBossKey = "<Keyboard>/f5";
+    [Tooltip("【測試 Boss】直接打倒場上的 Boss")]
+    public string devKillBossKey = "<Keyboard>/f6";
+    [Tooltip("【測試 Boss】叫 Boss 立刻投石 / 抓人")]
+    public string devBossThrowKey = "<Keyboard>/f7", devBossGrabKey = "<Keyboard>/f8";
 
     readonly HashSet<string> localOwned = new();   // 沒有 GameSaveManager 時的備用
     int localBossItems;
-    InputAction devMoney, devBuy1, devBuy2, devBuy3, devBuyBoss, devBoss, prevKey, nextKey;
+    InputAction devMoney, devBuy1, devBuy2, devBuy3, devBuyBoss, devBoss, devKillBoss, devBossThrow, devBossGrab, prevKey, nextKey;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
@@ -111,6 +117,9 @@ public class WeaponInventory : MonoBehaviour
         devBuy3 = Key(devBuyWeaponKeys.Length > 2 ? devBuyWeaponKeys[2] : "", () => DevBuy(3));
         devBuyBoss = Key(devBuyBossItemKey, () => TryBuy(Catalog ? Catalog.bossSummonItem : null));
         devBoss = Key(devSummonBossKey, BossController.DevSummon);
+        devKillBoss = Key(devKillBossKey, BossController.DevKill);
+        devBossThrow = Key(devBossThrowKey, () => BossController.DevAttack(false));
+        devBossGrab = Key(devBossGrabKey, () => BossController.DevAttack(true));
         prevKey = Key(prevWeaponKey, () => Cycle(-1));
         nextKey = Key(nextWeaponKey, () => Cycle(+1));
 
@@ -128,6 +137,7 @@ public class WeaponInventory : MonoBehaviour
     IEnumerable<InputAction> DevActions()
     {
         yield return devMoney; yield return devBuy1; yield return devBuy2; yield return devBuy3; yield return devBuyBoss; yield return devBoss;
+        yield return devKillBoss; yield return devBossThrow; yield return devBossGrab;
     }
 
     void OnEnable()
@@ -280,6 +290,17 @@ public class WeaponInventory : MonoBehaviour
                     reason = Loc.Format("shop_need_previous", "要先購買 {0}", Loc.ToolName(Catalog.weapons[i]));
                     return false;
                 }
+        }
+
+        // Boss 召喚道具：要先買炸彈（最後一把武器）才能買
+        if (tool.isBossSummon && Catalog)
+        {
+            var bomb = Catalog.FindById("bomb");
+            if (bomb && !Owns(bomb))
+            {
+                reason = Loc.Format("shop_need_previous", "要先購買 {0}", Loc.ToolName(bomb));
+                return false;
+            }
         }
 
         var save = GetSave();

@@ -20,6 +20,7 @@ MonoBehaviour:
   modelPrefab: {fileID: 4338874452912386273, guid: eea7e7acb4b3c2d44b1289de7cea711a, type: 3}
   modelScale: 0.6
   modelYawOffset: 0
+  jumpChanceOverride: -1
   rewardMultiplier: 1500
   material: {fileID: 0}
   icon: {fileID: 21300000, guid: a5baf6b605670844dabd119e40722750, type: 3}

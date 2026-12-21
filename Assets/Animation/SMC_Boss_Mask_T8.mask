@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: SMC_Boss_Mask_T8
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+  m_Elements:
+  - m_Path: 
+    m_Weight: 0
+  - m_Path: SMC_Boss
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T1_0
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T1_0/T1_1
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T1_0/T1_1/T1_2
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T1_0/T1_1/T1_2/T1_3
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T1_0/T1_1/T1_2/T1_3/T1_4
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T1_0/T1_1/T1_2/T1_3/T1_4/T1_5
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T1_0/T1_1/T1_2/T1_3/T1_4/T1_5/RockSocket
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T2_0
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T2_0/T2_1
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T2_0/T2_1/T2_2
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T2_0/T2_1/T2_2/T2_3
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T2_0/T2_1/T2_2/T2_3/T2_4
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T2_0/T2_1/T2_2/T2_3/T2_4/T2_5
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T3_0
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T3_0/T3_1
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T3_0/T3_1/T3_2
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T3_0/T3_1/T3_2/T3_3
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T3_0/T3_1/T3_2/T3_3/T3_4
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T3_0/T3_1/T3_2/T3_3/T3_4/T3_5
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T4_0
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T4_0/T4_1
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T4_0/T4_1/T4_2
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T4_0/T4_1/T4_2/T4_3
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T4_0/T4_1/T4_2/T4_3/T4_4
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T4_0/T4_1/T4_2/T4_3/T4_4/T4_5
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T5_0
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T5_0/T5_1
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T5_0/T5_1/T5_2
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T5_0/T5_1/T5_2/T5_3
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T5_0/T5_1/T5_2/T5_3/T5_4
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T5_0/T5_1/T5_2/T5_3/T5_4/T5_5
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T6_0
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T6_0/T6_1
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T6_0/T6_1/T6_2
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T6_0/T6_1/T6_2/T6_3
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T6_0/T6_1/T6_2/T6_3/T6_4
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T6_0/T6_1/T6_2/T6_3/T6_4/T6_5
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T7_0
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T7_0/T7_1
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T7_0/T7_1/T7_2
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T7_0/T7_1/T7_2/T7_3
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T7_0/T7_1/T7_2/T7_3/T7_4
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T7_0/T7_1/T7_2/T7_3/T7_4/T7_5
+    m_Weight: 0
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2/T8_3
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2/T8_3/T8_4
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2/T8_3/T8_4/T8_5
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2/T8_3/T8_4/T8_5/T8_6
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2/T8_3/T8_4/T8_5/T8_6/T8_7
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2/T8_3/T8_4/T8_5/T8_6/T8_7/T8_8
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2/T8_3/T8_4/T8_5/T8_6/T8_7/T8_8/T8_9
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2/T8_3/T8_4/T8_5/T8_6/T8_7/T8_8/T8_9/T8_10
+    m_Weight: 1
+  - m_Path: SMC_Boss_Rig/Root/Body/T8_0/T8_1/T8_2/T8_3/T8_4/T8_5/T8_6/T8_7/T8_8/T8_9/T8_10/T8_11
+    m_Weight: 1

@@ -98,8 +98,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   waterTag: Water
-  waterSurfaceY: 6
-  missBelowY: 2.5
+  missDepth: 3.5
+  destroyDelay: 0.5
+  hitAssistRadius: 0.45
+  homingRadius: 1.5
+  homingTurnRate: 240
+  netOpenTime: 0.6
+  netSinkSpeed: 1.6
+  netSinkDepth: 3
+  netCatchThickness: 0.8
+  netWaterSpeedKeep: 0.15
+  netWaterDecel: 3
+  netSwayAngle: 8
+  netSwaySpeed: 2.5
+  netDestroyDelay: 1.2
+  blastDepth: 3.5
+  blastAboveWater: 0.5
+  bombFuseTime: 0.5
+  bombWaterDrag: 4
+  bombWaterSpeedKeep: 0.25
+  bombPulseScale: 0.15
 --- !u!1001 &8289900411536962401
 PrefabInstance:
   m_ObjectHideFlags: 0

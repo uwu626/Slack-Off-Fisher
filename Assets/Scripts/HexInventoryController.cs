@@ -471,6 +471,17 @@ public class HexInventoryController : MonoBehaviour
         return action.ReadValue<float>() >= pressThreshold;
     }
 
+    // 打開後跟著玩家（XR Origin）移動 / 轉向：記住物品欄相對玩家身體的位置（手揮動時不跟，射線才好指）
+    private Transform followRoot;
+    private Vector3 followLocalPos;
+    private Quaternion followLocalRot;
+
+    private void LateUpdate()
+    {
+        if (!isOpen || followRoot == null) return;
+        transform.SetPositionAndRotation(followRoot.TransformPoint(followLocalPos), followRoot.rotation * followLocalRot);
+    }
+
     private void OpenInventory(bool isLeftHand)
     {
         XRRayInteractor rayInteractor = isLeftHand ? leftRayInteractor : rightRayInteractor;
@@ -489,6 +500,14 @@ public class HexInventoryController : MonoBehaviour
         transform.position = origin.position + origin.forward * spawnDistanceAlongRay;
         transform.rotation = Quaternion.LookRotation(origin.forward, Vector3.up);
 
+        followRoot = PlayerHealth.Instance != null ? PlayerHealth.Instance.transform
+                   : (playerHeadCamera != null ? playerHeadCamera.root : null);
+        if (followRoot != null)
+        {
+            followLocalPos = followRoot.InverseTransformPoint(transform.position);
+            followLocalRot = Quaternion.Inverse(followRoot.rotation) * transform.rotation;
+        }
+
         for (int i = 0; i < slots.Count; i++)
         {
             slots[i]?.ResetImmediate();
@@ -502,6 +521,7 @@ public class HexInventoryController : MonoBehaviour
     public void CloseInventory()
     {
         SetOpen(false);
+        followRoot = null;
         currentHoveredIndex = -1;
         canvasGroup.alpha = 0f;
         canvasGroup.blocksRaycasts = false;

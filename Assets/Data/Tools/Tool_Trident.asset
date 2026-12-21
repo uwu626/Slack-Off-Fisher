@@ -20,6 +20,9 @@ MonoBehaviour:
   isStarter: 0
   forceMultiplier: 1.8
   maxFlightTime: 4
+  airDrag: 0
   damage: 5
   areaRadius: 0
+  isNet: 0
+  waterSplash: 0
   isBossSummon: 0

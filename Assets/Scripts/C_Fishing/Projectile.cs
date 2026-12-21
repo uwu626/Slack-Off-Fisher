@@ -300,6 +300,14 @@ public class Projectile : MonoBehaviour
 
         if (IsBomb)
         {
+            // 直接砸到 Boss（頭或身體）→ 當場爆炸，不會彈開掉進遠處的海裡
+            if (!fuseLit && other.GetComponentInParent<BossController>() && !other.GetComponentInParent<BossTentacleHitbox>())
+            {
+                LightFuse(false);
+                explodeAt = Time.time;
+                Debug.Log("[Projectile] 炸彈砸到 Boss，立刻爆炸");
+                return;
+            }
             if (!fuseLit && !other.isTrigger && other.GetComponentInParent<IDamageable>() == null) LightFuse(false);
             return;
         }
