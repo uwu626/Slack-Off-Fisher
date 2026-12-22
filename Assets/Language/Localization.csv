@@ -82,3 +82,20 @@ hud_timer,通關計時  {0},Time  {0}
 clear_subtitle,恭喜通關,Game Clear
 clear_time,通關時間  {0},Clear Time  {0}
 boss_bait_timeout,相機沒有掉進海裡，已回到物品欄,The camera never hit the water. It is back in your inventory.
+teaching_back,上一步,Back
+teaching_next,下一步,Next
+teaching_finish,完成,Got it
+teaching_title_1,移動 & 轉向,Movement & Turning
+teaching_title_2,抓取,Grab
+teaching_title_3,開啟物品欄,Open inventory
+teaching_title_4,抓取物品,Grab item
+teaching_title_5,選擇物品,Select item
+teaching_title_6,使用物品,Use item
+teaching_title_7,丟下物品,Drop item
+teaching_title_8,
+teaching_title_9,
+teaching_title_10,
+teaching_movement,移動,Movement
+teaching_turning,轉向,Turning
+teaching_grab,抓取,Grab
+teaching_inventory,物品欄,Inventory
