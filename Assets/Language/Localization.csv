@@ -87,15 +87,25 @@ teaching_next,下一步,Next
 teaching_finish,完成,Got it
 teaching_title_1,移動 & 轉向,Movement & Turning
 teaching_title_2,抓取,Grab
-teaching_title_3,開啟物品欄,Open inventory
-teaching_title_4,抓取物品,Grab item
-teaching_title_5,選擇物品,Select item
-teaching_title_6,使用物品,Use item
-teaching_title_7,丟下物品,Drop item
-teaching_title_8,
-teaching_title_9,
-teaching_title_10,
+teaching_title_3,開啟物品欄,Open Inventory
+teaching_title_4,抓取物品,Grab Items
+teaching_title_5,裝備物品,Equip Items
+teaching_title_6,使用物品,Use Items
+teaching_title_7,丟下物品,Drop Items
+teaching_title_8,金錢,Money
+teaching_title_9,召喚 Boss,Summon The Boss
+teaching_title_10,Boss 攻擊,Boss Attacks
 teaching_movement,移動,Movement
 teaching_turning,轉向,Turning
 teaching_grab,抓取,Grab
 teaching_inventory,物品欄,Inventory
+teaching_interaction,互動,Interaction
+teaching_grab_text,抓取物品時開啟物品欄，指到物品欄上後點擊食指板機放入。,"While grabbing, open Inventory. Point & press Trigger to store."
+teaching_equip_text,開啟物品欄並指到指定物品，點擊食指板機裝備該物品。,"Open Inventory and point at the target item. Press Trigger to Equip it."
+teaching_use_text,裝備物品後點擊右手食指板機使用物品。,"Once equipped, press the right Trigger to Use it."
+teaching_drop_text,開啟物品欄並指到指定物品，按住左手抓取鍵以移動物品或丟下。,"Open Inventory and point at the target item. Hold left Grip to move or Drop it."
+teaching_money_text,當捕捉到魚時將會獲得金錢，當魚越重獲得的金錢也會越多。,"Earn Money when you catch a fish. The heavier the fish, the more you earn."
+teaching_summon_text,裝備召喚道具並將其丟進海裡以召喚 Boss。,"Equip the summon item and throw it into the sea to summon the Boss."
+teaching_attacks_text_1,Boss 將會丟石頭，避開紅色警示區，否則會受傷。,"The Boss throws rocks. Avoid the red warning zone or take damage."
+teaching_attacks_text_2,當 Boss 伸出觸手抓玩家時避開紅色警示區，否則會被抓住。,"When the Boss's tentacle reaches out, avoid the red warning zone or get grabbed."
+teaching_attacks_text_3,如果被抓住，使用魚叉或三叉戟攻擊那隻觸手三次。,"If grabbed, Use the Harpoon or Trident to hit that tentacle 3 times."
