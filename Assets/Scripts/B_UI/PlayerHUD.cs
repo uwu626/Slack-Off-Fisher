@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════
 // [B｜介面] PlayerHUD（玩家視野上的 HUD：左上金錢區 + 左下血條）    資料夾：Scripts/B_UI
 // 原本的 MoneyHUD、PlayerHealthBarUI、HUDStyle 已合併成這一支
-//   左上：第 1 行 金錢；第 2 行 手上武器（非捕魚模式變灰、改顯示「武器已收起」）；
+//   左上：第 1 行 金錢；第 2 行 通關計時（第一次打倒 Boss 後消失，下面幾行往上遞補）；接著是 手上武器（非捕魚模式變灰、改顯示「武器已收起」）；
 //         第 3 行 殺魚獎勵（一次抓到很多隻會列成清單 + 合計，顯示完淡出；清單會把下面幾行往下推）；
 //         第 4 行 Boss 血量（Boss 在場時）；第 5 行 提示訊息（金錢不足、購買成功…，2.5 秒淡出）
 //   左下：HP 數字 + 血條 + 受傷時的白色殘影
@@ -58,6 +58,9 @@ public class PlayerHUD : MonoBehaviour
     public float moneyLineGap = 28f;
     public float lineSpacing = 24f;
     public float textLeftX = 90f;
+    [Tooltip("顯示通關計時（第一次打倒 Boss 後自動消失）")]
+    public bool showTimer = true;
+    public Color timerColor = new Color(0.75f, 0.95f, 1f);
     [Tooltip("其他也要顯示目前金錢的文字（例如選單裡的 Money）。留空會自動找選單 Menu_Canva 底下叫 Money 的文字")]
     public TMP_Text[] extraMoneyTexts;
     [Tooltip("上面那些文字的格式，{0} = 金錢")]
@@ -93,7 +96,7 @@ public class PlayerHUD : MonoBehaviour
     Canvas moneyCanvas, healthCanvas;
     Image moneyBg, frameImg, trailImg, fillImg;
     RectTransform fillRect, trailRect;
-    TMP_Text moneyText, weaponText, rewardText, bossText, noticeText, healthLabel;
+    TMP_Text moneyText, timerText, weaponText, rewardText, bossText, noticeText, healthLabel;
     Coroutine rewardRoutine, noticeRoutine;
     BossController trackedBoss;
     ToolData shownTool;
@@ -211,6 +214,7 @@ public class PlayerHUD : MonoBehaviour
         moneyCanvas = NewCanvas("MoneyCanvas", cam.transform, new Vector2(220f, 120f));
         moneyBg = NewImage(moneyCanvas.transform, "Background", Color.clear);
         moneyText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Bold, TextAlignmentOptions.Left);
+        timerText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Normal, TextAlignmentOptions.Left);
         weaponText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Normal, TextAlignmentOptions.Left);
         rewardText = NewText(moneyCanvas.transform, Vector2.zero, FontStyles.Normal, TextAlignmentOptions.TopLeft);
         rewardText.rectTransform.pivot = new Vector2(0.5f, 1f);   // 從上往下長（多行清單）
@@ -275,6 +279,7 @@ public class PlayerHUD : MonoBehaviour
     void LateUpdate()
     {
         if (!moneyCanvas) return;
+        UpdateTimer();
         ApplyLook();
 
         trailRatio = trailRatio > shownRatio
@@ -293,6 +298,7 @@ public class PlayerHUD : MonoBehaviour
 
         var f = ResolveFont();
         SetLook(moneyText, f, moneyFontSize, moneyColor, 400f);
+        SetLook(timerText, f, lineFontSize, timerColor, 400f);
         SetLook(weaponText, f, lineFontSize, IsFishingNow ? weaponColor : weaponInactiveColor, 400f);
         SetLook(rewardText, f, lineFontSize, rewardColor, 400f);
         SetLook(bossText, f, lineFontSize, bossColor, 400f);
@@ -303,9 +309,10 @@ public class PlayerHUD : MonoBehaviour
         float y = firstLineY;
         moneyText.rectTransform.anchoredPosition = new Vector2(textLeftX, y);
         y -= moneyLineGap;
-        lines ??= new[] { weaponText, rewardText, bossText, noticeText };
+        lines ??= new[] { timerText, weaponText, rewardText, bossText, noticeText };
         foreach (var line in lines)
         {
+            if (line == timerText && !timerVisible) continue;   // 通關後不佔位置
             if (line == rewardText)
             {
                 // 獎勵清單：頂端對齊這一行，往下佔 rewardLineCount 行，後面的行跟著往下推
@@ -326,7 +333,7 @@ public class PlayerHUD : MonoBehaviour
         ApplySprite(moneyBg, moneyBackground, moneyBackgroundColor);
         moneyBg.enabled = moneyBackground || moneyBackgroundColor.a > 0.001f;
         var r = moneyBg.rectTransform;
-        float extraH = lineSpacing * (rewardLineCount - 1);   // 清單變長時背景跟著往下長
+        float extraH = lineSpacing * (rewardLineCount - 1 + (timerVisible ? 1 : 0));   // 清單變長時背景跟著往下長
         r.anchoredPosition = new Vector2(40f, -6f - extraH * 0.5f);
         r.sizeDelta = new Vector2(300f, 130f + extraH) + moneyBackgroundPadding * 2f;
 
@@ -408,9 +415,26 @@ public class PlayerHUD : MonoBehaviour
         return list.ToArray();
     }
 
+    // 通關計時：還沒打倒過 Boss 才顯示，數字用存檔的累計遊玩時間；每秒才改一次文字
+    bool timerVisible;
+    int shownTimerSecond = -1;
+    void UpdateTimer()
+    {
+        var save = GameSaveManager.Instance;
+        timerVisible = showTimer && save && !save.Data.bossDefeated;
+        timerText.enabled = timerVisible;
+        if (!timerVisible) return;
+        int s = Mathf.FloorToInt(save.Data.totalPlayTimeSeconds);
+        if (s == shownTimerSecond) return;
+        shownTimerSecond = s;
+        timerText.text = Loc.Format("hud_timer", "通關計時  {0}", GameClearUI.FormatTime(s));
+    }
+
     void RefreshLanguage()
     {
         SetWeapon(shownTool);
+        shownTimerSecond = -1;   // 下一幀用新語言重寫
+        if (rewardRoutine != null && catches.Count > 0) rewardText.text = BuildRewardText(out rewardLineCount);   // 正在顯示的捕獲通知也跟著換
         if (trackedBoss && !trackedBoss.IsDead) SetBossHp(trackedBoss.CurrentHp, trackedBoss.maxHp);
     }
 

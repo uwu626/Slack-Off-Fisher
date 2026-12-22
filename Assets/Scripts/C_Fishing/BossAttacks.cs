@@ -34,14 +34,28 @@ public class BossAttacks : MonoBehaviour
     public GameObject rockPrefab;
     [Tooltip("石頭從出手到落地幾秒（越長越好躲）")]
     public float rockFlightTime = 2f;
-    [Tooltip("拋物線最高點比直線高出幾公尺")]
-    public float rockArcHeight = 8f;
+    [Tooltip("拋物線最高點比直線高出幾公尺（實際公尺，不跟著 Boss 放大）。出手點已經有 40 幾公尺高，太大會飛出玩家的視野")]
+    public float rockArcHeight = 3f;
     public float rockDamage = 20f;
     [Tooltip("落點半徑（公尺），玩家在圈內就扣血")]
     public float rockHitRadius = 3f;
     [Tooltip("石頭的實際大小倍數（石頭模型直徑約 2.2 m；不跟著 Boss 放大）")]
     public float rockSize = 2f;
-    [Tooltip("石頭在觸手尖的位置（RockSocket 骨頭的本地座標）")]
+    [Tooltip("石頭還在觸手上時的大小倍數：Boss 在 60 m 外，太小看不到。飛行途中會慢慢縮回 Rock Size")]
+    public float rockSizeInHand = 3f;
+    [Tooltip("石頭出水要幾秒（從露出水面到離水約 20 m）。這時離玩家最近（約 27 m），看得最清楚；動畫原本只有 0.06 秒")]
+    public float rockEmergeTime = 1.3f;
+    [Tooltip("出水後舉過 Boss 頭頂要幾秒。動畫原本 0.19 秒")]
+    public float rockLiftTime = 1.1f;
+    [Tooltip("第幾格放手（動畫事件是第 39 格）。37.5 = 石頭剛從 Boss 頭後面甩出來，從正前方飛向玩家；39 會在玩家頭頂附近才放手，看不到")]
+    [Range(36f, 39f)] public float rockReleaseFrame = 37.5f;
+    [Tooltip("石頭後面的光暈顏色（不受霧影響，暴風雨裡也看得到）；Alpha 0 = 關掉")]
+    public Color rockGlowColor = new Color(1f, 0.06f, 0.04f, 0.7f);
+    [Tooltip("飛行時的拖尾顏色；Alpha 0 = 關掉")]
+    public Color rockTrailColor = new Color(1f, 0.2f, 0.15f, 0.6f);
+    [Tooltip("石頭本身調亮幾倍（1 = 原色）")]
+    public float rockBrightness = 1.8f;
+    [Tooltip("石頭在觸手尖的位置（RockSocket 骨頭的本地座標，會跟著石頭在手上的大小放大）")]
     public Vector3 rockHoldOffset = new Vector3(0f, 0.4f, 0f);
 
     [Header("抓人：瞄準（觸手會追著玩家的位置伸過去）")]
@@ -84,7 +98,7 @@ public class BossAttacks : MonoBehaviour
     public bool verboseLog = true;
 
     public bool IsAttacking { get; private set; }
-    // Boss 放大倍數：動畫裡的距離（grabDistance、grabHeight、拋物線高度）都要乘上它
+    // Boss 放大倍數：動畫裡的距離（grabDistance、grabHeight）都要乘上它
     float S => boss ? boss.ModelScale : 1f;
     public bool IsGrabbingPlayer => grabbing;
 
@@ -107,6 +121,10 @@ public class BossAttacks : MonoBehaviour
     static readonly int P_GrabCaught = Animator.StringToHash("GrabCaught");
     static readonly int P_GrabReachSpeed = Animator.StringToHash("GrabReachSpeed");
     static readonly int S_GrabReach = Animator.StringToHash("Grab_Reach");
+    static readonly int P_ThrowSpeed = Animator.StringToHash("ThrowSpeed");
+    static readonly int S_Throw = Animator.StringToHash("Throw");
+    // Throw 動畫（64 格）：18 格在水底抓到石頭、22 格出水、23.5 格離水約 20 m、28 格舉到 Boss 頭頂，之後甩到頭後面、39 格放手
+    const float ThrowFrames = 64f, EmergeStart = 22f, EmergeEnd = 23.5f, LiftEnd = 28f;
     // Grab_Reach 動畫：第 16~28 格是舉在空中蓄力（姿勢不動），第 42 格判定
     const float ReachHoldStart = 16f / 48f, ReachHoldEnd = 28f / 48f, ReachFps = 24f, ReachCheckFrame = 42f;
 
@@ -179,6 +197,8 @@ public class BossAttacks : MonoBehaviour
         if (loop != null) StopCoroutine(loop);
         loop = null;
         if (heldRock && !rockReleased) Destroy(heldRock);
+        // 已經丟出去、還在空中的石頭也收掉：Boss 都倒了，玩家不該再被砸到（通關畫面時還可能被砸死）
+        foreach (var r in FindObjectsByType<BossRock>(FindObjectsSortMode.None)) Destroy(r.gameObject);
         if (warningRing) Destroy(warningRing);
         if (grabbing) StartCoroutine(LowerAndFree(0f));
         foreach (var hb in hitboxes) hb.SetActive(false);
@@ -214,11 +234,53 @@ public class BossAttacks : MonoBehaviour
         rockReleased = false;
         if (verboseLog) Debug.Log("[BossAttacks] 投石");
         anim.SetTrigger(P_Throw);
-        // 等動畫事件放開石頭；萬一事件沒設定，3 秒後當作已經丟出
-        for (float t = 0f; t < 3f && !rockReleased; t += Time.deltaTime) yield return null;
+        // 等動畫事件放開石頭；萬一事件沒設定，時間到就當作已經丟出
+        // 等待時把「出水」和「舉過頭」兩段放慢，其他段維持原速
+        int throwLayer = AnimReady() ? anim.GetLayerIndex("Throw") : -1;
+        bool canSlow = throwLayer >= 0 && HasThrowSpeed();
+        float limit = 3f + (canSlow ? rockEmergeTime + rockLiftTime : 0f);
+        for (float t = 0f; t < limit && !rockReleased; t += Time.deltaTime)
+        {
+            if (throwLayer >= 0)
+            {
+                float frame = ThrowFrame(throwLayer);
+                if (canSlow) anim.SetFloat(P_ThrowSpeed, ThrowSpeedAt(frame));
+                if (heldRock && frame >= rockReleaseFrame) OnRockRelease();   // 比動畫事件早一點放手
+            }
+            yield return null;
+        }
+        if (canSlow) anim.SetFloat(P_ThrowSpeed, 1f);
         if (!rockReleased) { Debug.LogWarning("[BossAttacks] Throw 動畫沒有觸發 OnRockRelease 事件，請重跑一鍵設定"); OnRockRelease(); }
         yield return new WaitForSeconds(1f);   // 收招
         IsAttacking = false;
+    }
+
+    // Throw 動畫現在播到第幾格（沒在播 = -1）
+    float ThrowFrame(int layer)
+    {
+        var st = anim.GetCurrentAnimatorStateInfo(layer);
+        return st.shortNameHash == S_Throw ? st.normalizedTime * ThrowFrames : -1f;
+    }
+
+    float ThrowSpeedAt(float frame)
+    {
+        if (frame >= EmergeStart && frame < EmergeEnd) return SlowSpeed(EmergeEnd - EmergeStart, rockEmergeTime);
+        if (frame >= EmergeEnd && frame < LiftEnd) return SlowSpeed(LiftEnd - EmergeEnd, rockLiftTime);
+        return 1f;
+    }
+
+    // 讓 frames 格剛好播 seconds 秒的速度
+    static float SlowSpeed(float frames, float seconds) => Mathf.Clamp(frames / ReachFps / Mathf.Max(0.01f, seconds), 0.03f, 3f);
+
+    // 舊的 SMC_Boss.controller 沒有 ThrowSpeed 參數：照原速播，並提醒重跑設定
+    bool throwSpeedChecked, throwSpeedOk;
+    bool HasThrowSpeed()
+    {
+        if (throwSpeedChecked) return throwSpeedOk;
+        throwSpeedChecked = true;
+        foreach (var p in anim.parameters) if (p.nameHash == P_ThrowSpeed) throwSpeedOk = true;
+        if (!throwSpeedOk) Debug.LogWarning("[BossAttacks] Animator 沒有 ThrowSpeed 參數，撈石頭會照原速播（很快）。請重跑 SOF > Boss 新模型與動畫一鍵設定");
+        return throwSpeedOk;
     }
 
     // 動畫事件：觸手在水裡抓到石頭
@@ -228,11 +290,13 @@ public class BossAttacks : MonoBehaviour
         Transform parent = rockSocket ? rockSocket : transform;
         heldRock = rockPrefab ? Instantiate(rockPrefab, parent) : GameObject.CreatePrimitive(PrimitiveType.Sphere);
         if (!rockPrefab) { heldRock.transform.SetParent(parent, false); heldRock.transform.localScale = Vector3.one * 2f; }
-        heldRock.transform.localPosition = rockSocket ? rockHoldOffset : Vector3.up * 5f;
+        float inHand = Mathf.Max(0.1f, rockSizeInHand);
+        heldRock.transform.localPosition = rockSocket ? rockHoldOffset * (inHand / Mathf.Max(0.1f, rockSize)) : Vector3.up * 5f;
         heldRock.transform.localRotation = Random.rotation;
         // 觸手放大 S 倍，石頭不要跟著變成 7 m 大：抵消父物件的縮放
         float parentScale = Mathf.Max(0.001f, parent.lossyScale.x);
-        heldRock.transform.localScale = Vector3.one * (rockSize / parentScale);
+        heldRock.transform.localScale = Vector3.one * (inHand / parentScale);
+        heldRock.AddComponent<BossRockVisual>().Init(rockGlowColor, rockTrailColor, rockBrightness);
     }
 
     // 動畫事件：甩出去
@@ -246,7 +310,7 @@ public class BossAttacks : MonoBehaviour
         var br = rock.GetComponent<BossRock>();
         if (!br) br = rock.AddComponent<BossRock>();
         Vector3 target = PlayerFeet();
-        br.Launch(target, rockFlightTime, rockArcHeight * S, rockDamage, rockHitRadius);
+        br.Launch(target, rockFlightTime, rockArcHeight, rockDamage, rockHitRadius, rockSize);
     }
 
     // ── 抓人 ─────────────────────────────────────
@@ -563,9 +627,11 @@ public class BossRock : MonoBehaviour, IDamageable
     bool flying;
     GameObject marker;
     Vector3 spin;
+    Vector3 fromScale, toScale;
 
-    public void Launch(Vector3 target, float flightTime, float arcHeight, float dmg, float hitRadius)
+    public void Launch(Vector3 target, float flightTime, float arcHeight, float dmg, float hitRadius, float landSize)
     {
+        fromScale = transform.localScale; toScale = Vector3.one * landSize;
         from = transform.position; to = target;
         duration = Mathf.Max(0.3f, flightTime); arc = arcHeight; damage = dmg; radius = hitRadius;
         spin = Random.onUnitSphere * 240f;
@@ -581,6 +647,7 @@ public class BossRock : MonoBehaviour, IDamageable
         t += Time.deltaTime / duration;
         Vector3 p = Vector3.Lerp(from, to, t) + Vector3.up * (arc * 4f * t * (1f - t));
         transform.position = p;
+        transform.localScale = Vector3.Lerp(fromScale, toScale, t);   // 在手上比較大，飛到玩家面前縮回正常大小
         transform.Rotate(spin * Time.deltaTime, Space.World);
         if (marker) marker.transform.localScale = new Vector3(radius * 2f, 0.02f, radius * 2f) * (0.6f + 0.4f * Mathf.PingPong(Time.time * 4f, 1f));
         if (t >= 1f) Land();
@@ -628,6 +695,115 @@ public class BossRock : MonoBehaviour, IDamageable
         else rend.material.color = c;
         rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return go;
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// 石頭的外觀：出水時噴水花、調亮、背後光暈、拖尾（讓暴風雨裡 60 m 外也看得到）— 程式自動加
+//   光暈和拖尾用 Sprites/Default，這個 Shader 不受霧影響
+// ════════════════════════════════════════════════════════
+public class BossRockVisual : MonoBehaviour
+{
+    Transform glow;
+    Material glowMat, trailMat;
+    TrailRenderer trail;
+    float radius = 1f;      // 石頭半徑（縮放 1 的時候）
+    bool surfaced;
+    static Texture2D s_GlowTex;
+
+    public void Init(Color glowColor, Color trailColor, float brightness)
+    {
+        if (TryGetComponent(out SphereCollider sc)) radius = sc.radius;
+
+        var mpb = new MaterialPropertyBlock();
+        foreach (var r in GetComponentsInChildren<Renderer>())
+        {
+            var mat = r.sharedMaterial;
+            if (!mat) continue;
+            string prop = mat.HasProperty("_BaseColor") ? "_BaseColor" : mat.HasProperty("_Color") ? "_Color" : null;
+            if (prop == null) continue;
+            Color c = mat.GetColor(prop) * brightness; c.a = 1f;
+            mpb.SetColor(prop, c);
+            r.SetPropertyBlock(mpb);
+        }
+
+        var sh = Shader.Find("Sprites/Default");
+        if (!sh) return;
+        if (glowColor.a > 0.001f)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "BossRockGlow";
+            Destroy(go.GetComponent<Collider>());
+            glow = go.transform;   // 不放在石頭底下，石頭會一直轉
+            glowMat = new Material(sh) { mainTexture = GlowTexture(), color = glowColor };
+            var r = go.GetComponent<Renderer>();
+            r.sharedMaterial = glowMat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            go.SetActive(false);
+        }
+        if (trailColor.a > 0.001f)
+        {
+            trail = gameObject.AddComponent<TrailRenderer>();
+            trailMat = new Material(sh);
+            trail.sharedMaterial = trailMat;
+            trail.time = 0.5f;
+            trail.minVertexDistance = 0.5f;
+            trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+            trail.startColor = trailColor;
+            trail.endColor = new Color(trailColor.r, trailColor.g, trailColor.b, 0f);
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            trail.emitting = false;
+        }
+    }
+
+    // LateUpdate：觸手被 Animator 移動之後才跟上
+    void LateUpdate()
+    {
+        float r = radius * transform.lossyScale.x;
+        if (!surfaced)
+        {
+            if (transform.position.y < SeaArea.WaterSurfaceY) return;   // 還在水底，先不要露餡
+            surfaced = true;
+            FeedbackFX.Splash(new Vector3(transform.position.x, SeaArea.WaterSurfaceY, transform.position.z), 4f, 1f);
+            if (glow) glow.gameObject.SetActive(true);
+            if (trail) { trail.Clear(); trail.emitting = true; }
+        }
+        if (trail) trail.widthMultiplier = r * 1.2f;
+
+        var cam = Camera.main;
+        if (!glow || !cam) return;
+        Vector3 away = transform.position - cam.transform.position;
+        if (away.sqrMagnitude < 0.01f) return;
+        away.Normalize();
+        // 放在石頭後面：中間被石頭擋住，只看到外圍一圈光 → 石頭輪廓變清楚
+        glow.SetPositionAndRotation(transform.position + away * r, Quaternion.LookRotation(away, Vector3.up));
+        glow.localScale = Vector3.one * (r * 3.6f);
+    }
+
+    static Texture2D GlowTexture()
+    {
+        if (s_GlowTex) return s_GlowTex;
+        const int n = 64;
+        s_GlowTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "BossRockGlow" };
+        var px = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float d = new Vector2(x - (n - 1) * 0.5f, y - (n - 1) * 0.5f).magnitude / (n * 0.5f);
+                float a = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.4f, 1f, d));
+                px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+        s_GlowTex.SetPixels32(px);
+        s_GlowTex.Apply(false, true);
+        return s_GlowTex;
+    }
+
+    void OnDestroy()
+    {
+        if (glow) Destroy(glow.gameObject);
+        if (glowMat) Destroy(glowMat);
+        if (trailMat) Destroy(trailMat);
     }
 }
 

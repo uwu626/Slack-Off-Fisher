@@ -69,3 +69,16 @@ inventory_slot_full,物品欄已滿，請選擇其他物品欄,This slot is take
 boss_already_here,Boss 已經在場上了,The boss is already here
 dev_boss_summon,【開發】Boss 出現了！,[Dev] Boss summoned!
 reveal_new_fish,新發現！,New Discovery!
+hud_enter_fishing,進入捕魚模式,Fishing mode on
+hud_exit_fishing,已退出捕魚模式：武器收起來了,Fishing mode off: weapon put away
+hud_weapon_stowed,非捕魚模式：武器已收起（按左手 Menu 鍵回到捕魚）,Weapon put away (press left Menu to fish)
+hud_catch_total,釣到 {0} 隻  合計 +${1:N0},Caught {0} fish  Total +${1:N0}
+hud_catch_more,…還有 {0} 隻,…and {0} more
+inventory_discarded,丟棄 {0}（回小屋可以免費再拿）,Dropped {0} (take it again for free at the hut)
+boss_bait_dropped,相機掉在地上了，走過去撿起來,The camera fell on the ground. Go pick it up.
+boss_bait_picked,撿回相機,Camera picked up
+boss_bait_returned,相機掉進海裡，但 Boss 已經在場上，相機還給你,"The camera fell into the sea, but the boss is already here. It was returned to you."
+hud_timer,通關計時  {0},Time  {0}
+clear_subtitle,恭喜通關,Game Clear
+clear_time,通關時間  {0},Clear Time  {0}
+boss_bait_timeout,相機沒有掉進海裡，已回到物品欄,The camera never hit the water. It is back in your inventory.

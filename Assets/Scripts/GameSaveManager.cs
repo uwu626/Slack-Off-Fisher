@@ -35,6 +35,7 @@ public class GameSaveData
     [Header("玩家狀態與進度")]
     public float playerHealth = -1f;                         // 目前血量（-1 = 還沒存過，用滿血）
     public bool bossDefeated = false;                        // Boss 是否打倒過
+    public float clearTimeSeconds = 0f;                      // 第一次打倒 Boss 時的遊玩秒數（通關時間，0 = 還沒通關）
 
     [Header("各魚種釣獲數量")]
     public int loachChenCount = 0;              // 沉泥鰍釣獲數量
@@ -172,7 +173,8 @@ public class GameSaveManager : MonoBehaviour
     {
         if (trackPlayTime)
         {
-            data.totalPlayTimeSeconds += Time.unscaledDeltaTime;
+            // 上限 1 秒：拿下頭盔、程式暫停再回來時，那段時間不算進遊玩時間（通關計時也用這個）
+            data.totalPlayTimeSeconds += Mathf.Min(Time.unscaledDeltaTime, 1f);
         }
     }
 

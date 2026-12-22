@@ -21,6 +21,8 @@ using UnityEngine;
 public class FirstCatchRevealController : MonoBehaviour
 {
     public static FirstCatchRevealController Instance { get; private set; }
+    /// <summary>正在展示某一隻魚（排隊等待中不算）；GameClearUI 用</summary>
+    public static bool IsRevealing { get; private set; }
 
     [Header("時間（秒）")]
     [Tooltip("畫面變暗花幾秒")]
@@ -143,6 +145,7 @@ public class FirstCatchRevealController : MonoBehaviour
         RestoreMusicImmediate();
         pending.Clear();
         playing = false;
+        IsRevealing = false;
     }
 
     void OnDestroy()
@@ -182,7 +185,10 @@ public class FirstCatchRevealController : MonoBehaviour
         playing = true;
         while (pending.Count > 0)
         {
+            while (GameClearUI.IsShowing) yield return null;   // 第一次打倒 Boss：先播恭喜通關，再展示模型
+            IsRevealing = true;
             yield return PlayReveal(pending.Dequeue());
+            IsRevealing = false;
         }
         playing = false;
         StartCoroutine(RestoreMusicWhenSoundEnds());

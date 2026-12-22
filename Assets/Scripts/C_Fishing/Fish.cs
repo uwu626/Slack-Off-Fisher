@@ -114,6 +114,8 @@ public class Fish : MonoBehaviour, IDamageable
     float fleeUntil;
     Transform modelRoot;
     Vector3 modelBaseScale;
+    Quaternion modelBaseRot = Quaternion.identity;
+    Coroutine punchRoutine;
     WorldHealthBar hpBar;
     float waitTimer;
     float age;
@@ -166,6 +168,7 @@ public class Fish : MonoBehaviour, IDamageable
             FitCollider(model);
             transform.rotation = spawnRot;
             modelBaseScale = modelRoot.localScale;
+            modelBaseRot = modelRoot.localRotation;
         }
         else
         {
@@ -364,7 +367,8 @@ public class Fish : MonoBehaviour, IDamageable
         {
             if (flashRoutine != null) StopCoroutine(flashRoutine);
             flashRoutine = StartCoroutine(FlashRed());
-            StartCoroutine(HitPunch());
+            if (punchRoutine != null) StopCoroutine(punchRoutine);   // 連續被打：停掉上一次的抖動，不會疊在一起
+            punchRoutine = StartCoroutine(HitPunch());
             Flee();
         }
     }
@@ -377,7 +381,7 @@ public class Fish : MonoBehaviour, IDamageable
     IEnumerator HitPunch()
     {
         if (!modelRoot) yield break;
-        Quaternion baseRot = modelRoot.localRotation;
+        Quaternion baseRot = modelBaseRot;   // 用原本的角度，不是抖到一半的角度（否則魚會一直歪著）
         for (float t = 0f; t < 1f; t += Time.deltaTime / Mathf.Max(0.01f, hitPunchTime))
         {
             if (!modelRoot) yield break;
@@ -431,10 +435,12 @@ public class Fish : MonoBehaviour, IDamageable
     {
         // 翻肚 + 浮到水面（肚子露出來），讓玩家清楚看到打死了
         Quaternion from = transform.rotation;
-        Quaternion to = from * Quaternion.Euler(0f, 0f, 180f);
+        Vector3 flat = Vector3.ProjectOnPlane(transform.forward, Vector3.up);   // 跳到一半被打死時身體是斜的，先擺平再翻肚
+        Quaternion level = flat.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(flat) : from;
+        Quaternion to = level * Quaternion.Euler(0f, 0f, 180f);
         Vector3 startPos = transform.position;
         float floatY = SeaArea.WaterSurfaceY - BodyCenterOffsetY - BodyHalfExtents.y * (1f - 2f * deathFloatExposure);
-        float rise = Mathf.Max(0.2f, floatY - startPos.y);
+        float rise = floatY - startPos.y;   // 可以是負的：跳在空中時被打死，要掉回水面，不能停在半空中
 
         for (float t = 0; t < 1f; t += Time.deltaTime / Mathf.Max(0.01f, deathFloatTime))
         {
@@ -457,6 +463,7 @@ public class Fish : MonoBehaviour, IDamageable
     {
         gone = true;
         Debug.Log($"[Fish] {Rarity.rarity} 魚存留時間到，消失");
+        foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;   // 正在縮小消失的魚不再擋魚叉、不算命中
         OnDespawned?.Invoke(this);
         StartCoroutine(ShrinkAway());
     }

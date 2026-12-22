@@ -9,7 +9,7 @@
 //       都找不到出生點：自動放在玩家前方「離岸邊一小段距離」的海上
 // 開發鍵（A8 WeaponInventory）：F5 DevSummon() 叫出 Boss｜F6 DevKill() 直接打倒｜F7 / F8 DevAttack() 立刻投石 / 抓人
 // 頭上有血條和名字（C9 FeedbackFX），名字跟著選單的語言切換
-// 存檔：打倒後 GameSaveManager 的 bossDefeated = true
+// 存檔：打倒後 GameSaveManager 的 bossDefeated = true；第一次打倒會記錄通關時間並播放 B GameClearUI
 // Boss 在場時 C4 FishSpawner 不會生魚
 // Boss 戰期間：PlayerHealth.waterIsLethal = true（掉海會溺死），打倒後恢復
 // 打倒：沉回海裡消失，並以章弒冥（chasm）記錄到圖鑑，目前不給錢
@@ -429,7 +429,16 @@ public class BossController : MonoBehaviour, IDamageable
         foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
         if (PlayerHealth.Instance) PlayerHealth.Instance.waterIsLethal = false;
         OnBossDefeated?.Invoke(this);
-        if (GameSaveManager.Instance) GameSaveManager.Instance.Data.bossDefeated = true;
+        var save = GameSaveManager.Instance;
+        if (save)
+        {
+            if (!save.Data.bossDefeated)   // 第一次打倒 = 通關：停止計時、播恭喜畫面
+            {
+                save.Data.clearTimeSeconds = save.Data.totalPlayTimeSeconds;
+                GameClearUI.Play(save.Data.clearTimeSeconds);   // 要在 RaiseCaught 之前，模型展示才會排在後面
+            }
+            save.Data.bossDefeated = true;
+        }
 
         // 記錄到圖鑑（章弒冥 1000~1533kg）；獎勵倍率目前是 0，之後要給錢改 FishData 的倍率
         var catalog = WeaponCatalog.Load();

@@ -35,6 +35,8 @@ public class Projectile : MonoBehaviour
     public float missDepth = 3.5f;
     [Tooltip("結算後幾秒刪掉（魚叉、三叉戟；漁網看下面的「漁網」）")]
     public float destroyDelay = 0.5f;
+    [Tooltip("Boss 召喚道具、炸彈最多飛幾秒（保險用，正常會先落海或落地）。其他武器看 ToolData 的 Max Flight Time")]
+    public float mustLandMaxTime = 15f;
 
     [Header("命中輔助（只影響魚叉、三叉戟）")]
     [Tooltip("判定半徑（公尺）：魚身邊這麼近也算打中。0 = 只看碰撞體")]
@@ -286,7 +288,12 @@ public class Projectile : MonoBehaviour
 
         // 單體武器沉太深 → 一定沒射中
         if (y < waterSurfaceY - missDepth) { Resolve(false); return; }
-        if (Time.time - launchTime > tool.maxFlightTime) Resolve(false);
+        // 召喚道具、炸彈一定要落地 / 落海才有結果：往高處丟會飛超過 maxFlightTime，不能在半空中就刪掉
+        bool mustLand = tool.isBossSummon || IsBomb;
+        if (Time.time - launchTime <= (mustLand ? Mathf.Max(tool.maxFlightTime, mustLandMaxTime) : tool.maxFlightTime)) return;
+        if (tool.isBossSummon)   // 真的一直沒落下來（卡住、飛出地圖）：沒有用掉，跟玩家說
+            WeaponInventory.ShowMessage(Loc.Get("boss_bait_timeout", "相機沒有掉進海裡，已回到物品欄"));
+        Resolve(false);
     }
 
     void OnCollisionEnter(Collision c) => HandleHit(c.collider);
@@ -409,6 +416,12 @@ public class Projectile : MonoBehaviour
 
     bool TrySummonBoss()
     {
+        if (BossController.Active)
+        {
+            // 沒有用掉：相機留在物品欄，跟玩家說原因
+            WeaponInventory.ShowMessage(Loc.Get("boss_already_here", "Boss 已經在場上了"));
+            return false;
+        }
         if (!BossController.Summon()) return false;
         if (WeaponInventory.Instance) WeaponInventory.Instance.ConsumeBossSummonItem();
         return true;

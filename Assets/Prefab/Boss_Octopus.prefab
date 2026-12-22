@@ -82,7 +82,7 @@ MonoBehaviour:
   disableAutoAttack: 0
   rockPrefab: {fileID: 661721073586525088, guid: 7868fc9c8ed3fbc48b4f97f3261cc634, type: 3}
   rockFlightTime: 2
-  rockArcHeight: 8
+  rockArcHeight: 3
   rockDamage: 20
   rockHitRadius: 3
   rockSize: 2

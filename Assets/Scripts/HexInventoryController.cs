@@ -34,6 +34,9 @@ public class HexInventoryController : MonoBehaviour
 
     [Header("射線中心生成與判定距離")]
     [SerializeField] private float spawnDistanceAlongRay = 0.65f;
+    [Tooltip("物品欄離視線中心最多幾度：手把朝天、朝地或朝旁邊時打開，物品欄會移回視線內，不會開在看不到的地方。0 = 關閉")]
+    [Range(0f, 60f)]
+    [SerializeField] private float maxAngleFromView = 30f;
     [SerializeField] private float innerDeadzoneRadius = 22f;
     [SerializeField] private float outerMaxRadius = 150f;
 
@@ -566,6 +569,8 @@ public class HexInventoryController : MonoBehaviour
         Transform origin = rayInteractor.rayOriginTransform != null ? rayInteractor.rayOriginTransform : rayInteractor.transform;
         transform.position = origin.position + origin.forward * spawnDistanceAlongRay;
         transform.rotation = Quaternion.LookRotation(origin.forward, Vector3.up);
+        bool moved = KeepInView();
+        Debug.Log($"[Inventory] 打開物品欄（{(isLeftHand ? "左手" : "右手")}{(moved ? "，手把沒對著前方，已移到視線內" : "")}）");
 
         followRoot = PlayerHealth.Instance != null ? PlayerHealth.Instance.transform
                    : (playerHeadCamera != null ? playerHeadCamera.root : null);
@@ -583,6 +588,22 @@ public class HexInventoryController : MonoBehaviour
         canvasGroup.alpha = 1f;
         canvasGroup.blocksRaycasts = false;
         SendHaptic(isLeftHand, hoverHapticAmp, hoverHapticDur);
+    }
+
+    // 打開的位置離視線中心太遠 → 沿原本的方向拉回視線內，並面向玩家。回傳有沒有移動
+    private bool KeepInView()
+    {
+        if (maxAngleFromView <= 0f || playerHeadCamera == null) return false;
+        Vector3 toPanel = transform.position - playerHeadCamera.position;
+        Vector3 view = playerHeadCamera.forward;
+        if (toPanel.sqrMagnitude > 0.0001f && Vector3.Angle(view, toPanel) <= maxAngleFromView) return false;
+
+        Vector3 dir = toPanel.sqrMagnitude > 0.0001f
+            ? Vector3.RotateTowards(view, toPanel.normalized, maxAngleFromView * Mathf.Deg2Rad, 0f)
+            : view;
+        transform.position = playerHeadCamera.position + dir * Mathf.Max(0.6f, spawnDistanceAlongRay);
+        transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
+        return true;
     }
 
     public void CloseInventory()

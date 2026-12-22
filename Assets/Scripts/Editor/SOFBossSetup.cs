@@ -353,6 +353,7 @@ public static class SOFBossSetup
         ac.AddParameter("GrabCaught", AnimatorControllerParameterType.Bool);
         var spd = new AnimatorControllerParameter { name = "GrabReachSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f };
         ac.AddParameter(spd);   // BossAttacks 用來把「觸手舉高蓄力」那段放慢
+        ac.AddParameter(new AnimatorControllerParameter { name = "ThrowSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });   // 把「撈石頭」那段放慢
 
         // Base：Idle、Die
         var baseSm = ac.layers[0].stateMachine;
@@ -367,6 +368,8 @@ public static class SOFBossSetup
         var throwSm = AddLayer(ac, "Throw", AnimatorLayerBlendingMode.Override, maskT1);
         var tEmpty = EmptyState(throwSm);
         var tThrow = throwSm.AddState("Throw"); tThrow.motion = Clip("Throw");
+        tThrow.speedParameterActive = true;
+        tThrow.speedParameter = "ThrowSpeed";
         Trig(tEmpty, tThrow, "Throw", 0.15f);
         Exit(tThrow, tEmpty, 0.2f);
 

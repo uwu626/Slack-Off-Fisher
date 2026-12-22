@@ -5,7 +5,7 @@
 // 規則（相機是一次性物品）：
 //   丟進海裡 → 召喚 Boss，消耗掉（Projectile 原本的流程）
 //   丟到地上 → 先扣掉一個（A8 WeaponInventory.ConsumeBossSummonItem），相機留在地上
-//     走過去抓起來（手直接抓或射線抓都可以）→ 還一個（RestoreBossSummonItem），地上的相機消失
+//     走過去抓起來（手直接抓或射線抓都可以）→ 還一個、放回物品欄（RestoreBossSummonItem），地上的相機消失
 //     從地上滾進海裡 → 一樣召喚 Boss；Boss 已經在場上就把相機還給你
 // 注意：相機在地上時離開遊戲 / 重開，那台相機就沒了（存檔裡已經扣掉）
 // ════════════════════════════════════════════════════════
@@ -61,8 +61,9 @@ public class BossBaitGroundPickup : MonoBehaviour
     {
         if (done) return;
         done = true;
-        if (WeaponInventory.Instance) WeaponInventory.Instance.RestoreBossSummonItem();
-        WeaponInventory.ShowMessage(Loc.Get("boss_bait_picked", "撿回相機"));
+        // 物品欄滿了時 RestoreBossSummonItem 自己會顯示提示
+        if (WeaponInventory.Instance && WeaponInventory.Instance.RestoreBossSummonItem())
+            WeaponInventory.ShowMessage(Loc.Get("boss_bait_picked", "撿回相機"));
         StartCoroutine(DestroyNextFrame());   // 等 XRI 這一幀的抓取流程跑完再刪
     }
 
@@ -76,8 +77,8 @@ public class BossBaitGroundPickup : MonoBehaviour
         }
         else
         {
-            if (WeaponInventory.Instance) WeaponInventory.Instance.RestoreBossSummonItem();
-            WeaponInventory.ShowMessage(Loc.Get("boss_bait_returned", "相機掉進海裡，但 Boss 已經在場上，相機還給你"));
+            if (WeaponInventory.Instance && WeaponInventory.Instance.RestoreBossSummonItem())
+                WeaponInventory.ShowMessage(Loc.Get("boss_bait_returned", "相機掉進海裡，但 Boss 已經在場上，相機還給你"));
         }
         Destroy(gameObject);
     }

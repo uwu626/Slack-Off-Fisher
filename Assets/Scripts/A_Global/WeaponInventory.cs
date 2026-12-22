@@ -211,7 +211,8 @@ public class WeaponInventory : MonoBehaviour
         var list = new List<ToolData>();
         if (!Catalog) return list;
         foreach (var w in Catalog.weapons) if (Owns(w) && IsInInventory(w)) list.Add(w);
-        if (Catalog.bossSummonItem && Owns(Catalog.bossSummonItem)) list.Add(Catalog.bossSummonItem);
+        var bait = Catalog.bossSummonItem;
+        if (bait && Owns(bait) && IsInInventory(bait)) list.Add(bait);   // 跟武器一樣：要在物品欄裡才能用
         return list;
     }
 
@@ -267,6 +268,7 @@ public class WeaponInventory : MonoBehaviour
         Notify(tool.price > 0
             ? Loc.Format("shop_bought", "購買 {0}（-${1:N0}）", name, tool.price)
             : Loc.Format("shop_got", "取得 {0}", name));
+        if (tool.isBossSummon) PutBossBaitInSlot();   // 從小屋買的已經在格子裡；開發鍵 F4 買的在這裡放進去
         Debug.Log($"[Weapons] 生魚階段 → {SpawnStage}");
         OnChanged?.Invoke();
         return true;
@@ -312,22 +314,59 @@ public class WeaponInventory : MonoBehaviour
         return true;
     }
 
-    /// <summary>掉在地上的相機被撿回來（BossBaitGroundPickup 呼叫）：還一個，不用付錢</summary>
-    public void RestoreBossSummonItem()
+    /// <summary>
+    /// 掉在地上的相機被撿回來（BossBaitGroundPickup 呼叫）：還一個並放回物品欄，不用付錢。
+    /// 物品欄滿了回傳 false（還是擁有，回小屋可以免費拿）
+    /// </summary>
+    public bool RestoreBossSummonItem()
     {
         var save = GetSave();
-        if (save) { save.Data.bossSummonItemCount++; save.SaveGame(); }
+        if (save) save.Data.bossSummonItemCount++;
         else localBossItems++;
+        bool stored = PutBossBaitInSlot();
+        if (!stored)
+            Notify(Loc.Format("shop_inventory_full_back", "物品欄滿了，{0} 放回小屋（可以再免費拿）", Loc.ToolName(Catalog ? Catalog.bossSummonItem : null)));
+        if (save) save.SaveGame();
         OnChanged?.Invoke();
+        return stored;
     }
 
-    /// <summary>Boss 召喚成功時由 Projectile 呼叫</summary>
+    /// <summary>相機用掉（召喚成功）或丟到地上時由 Projectile 呼叫：數量 -1，用完就從物品欄拿掉</summary>
     public void ConsumeBossSummonItem()
     {
         var save = GetSave();
         if (save) { save.Data.bossSummonItemCount = Mathf.Max(0, save.Data.bossSummonItemCount - 1); save.SaveGame(); }
         else localBossItems = Mathf.Max(0, localBossItems - 1);
+        if (BossSummonCount <= 0) RemoveBossBaitFromSlots();
         OnChanged?.Invoke();
+    }
+
+    // 相機用完：格子清空，存在格子裡的那台也刪掉。
+    // （小屋展示品是看「那台還在不在」決定能不能再買，沒刪的話會一直說「已經在你身上」）
+    void RemoveBossBaitFromSlots()
+    {
+        if (!Catalog || !Catalog.bossSummonItem) return;
+        foreach (var s in Slots)
+        {
+            if (!s || s.SlotType != InventorySlotType.ItemSlot || s.StoredItemId != Catalog.bossSummonItem.toolId) continue;
+            var go = s.StoredSceneInstance;
+            s.ClearItem();
+            if (go) Destroy(go);
+        }
+    }
+
+    // 有相機但不在物品欄 → 放進第一個空格。沒有空格、或玩家正拿在手上 → false
+    bool PutBossBaitInSlot()
+    {
+        var bait = Catalog ? Catalog.bossSummonItem : null;
+        if (!bait || BossSummonCount <= 0) return false;
+        if (IsInInventory(bait)) return true;
+        var empty = GeneralSlots().Find(s => !s.HasItem);
+        if (!empty) return false;
+        var item = WeaponShopItem.CreateOwnedCopy(bait);
+        if (!item) return false;
+        empty.StoreItem(item);
+        return true;
     }
 
     // ── 切換武器（原 WeaponSelector）────────────────
@@ -475,7 +514,7 @@ public class WeaponInventory : MonoBehaviour
             {
                 string id = save.GetInventorySlot(i);
                 if (string.IsNullOrEmpty(id) || general[i].HasItem) continue;
-                var tool = Catalog ? Catalog.weapons.Find(w => w && w.toolId == id) : null;
+                var tool = Catalog ? Catalog.FindById(id) : null;   // 武器和 Boss 召喚道具都找
                 if (!tool || !Owns(tool)) continue;
                 var item = WeaponShopItem.CreateOwnedCopy(tool);
                 if (item) { general[i].StoreItem(item); Debug.Log($"[Weapons] 照存檔放回物品欄第 {i + 1} 格：{tool.toolName}"); }
