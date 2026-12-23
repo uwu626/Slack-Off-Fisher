@@ -28,6 +28,12 @@ public class WeatherController : MonoBehaviour
     [Range(0f, 1f)] public float transitionDipExposure = 0.15f;
     [Tooltip("暴風雨時天空每秒轉幾度，看起來像雲被風吹著走；0 = 不轉")]
     public float stormSkyRotateSpeed = 0.8f;
+    [Tooltip("晴天的雲飄多快（度/秒）：1 = 看得出在飄（6 分鐘繞一圈），0 = 不動")]
+    public float sunnyCloudSpeed = 1f;
+    [Tooltip("勾選：雲在飄、太陽固定不動（用 SOFDriftingSky 這個 Shader）。不勾：整片天空連太陽一起轉")]
+    public bool keepSunStill = true;
+    [Tooltip("勾選：把太陽畫在 Directional Light 照過來的方向，跟影子一致；不勾：畫在天空圖原本的位置")]
+    public bool alignSunWithLight = false;
 
     [Header("轉換時間（秒）")]
     public float stormInTime = 5f;
@@ -90,12 +96,12 @@ public class WeatherController : MonoBehaviour
     public float gustSpeed = 0.35f;
 
     [Header("遮雨（屋頂下不會下雨）")]
-    [Tooltip("勾選 = 玩家頭上有屋頂時，屋頂底下的雨會被清掉，雨聲也會變悶")]
+    [Tooltip("勾選 = 雨會被屋頂擋住：不管玩家在屋內還是屋外看，屋頂底下都不會下雨；玩家頭上有屋頂時雨聲也會變悶")]
     public bool shelterFromRain = true;
-    [Tooltip("檢查玩家周圍多大的範圍有沒有屋頂（公尺，從玩家往四周各多遠）")]
-    public float shelterRadius = 7f;
-    [Tooltip("檢查的格子大小（公尺）。越小越準，但射線越多")]
-    public float shelterCellSize = 1f;
+    [Tooltip("量屋頂高度的格子大小（公尺）。越小屋簷邊緣越準，但射線越多")]
+    [Range(0.25f, 2f)] public float roofCellSize = 0.5f;
+    [Tooltip("每幀最多打幾條射線量屋頂（分散在很多幀做，不會卡）")]
+    public int roofRaysPerFrame = 150;
     [Tooltip("躲在屋頂下時雨聲變悶的程度（Hz，越小越悶）")]
     [Range(500f, 22000f)] public float shelteredRainCutoff = 1800f;
 
@@ -171,7 +177,7 @@ public class WeatherController : MonoBehaviour
 
     // 執行時複製的天空材質（避免改到素材檔）
     Material sunnyInstance, stormInstance, currentSky;
-    float sunnyBaseExposure = 1f, sunnyBaseRotation, stormRotation;
+    float sunnyBaseExposure = 1f, sunnyRotation, stormRotation;
     float flash;                 // 閃電亮度 0~1
 
     // 環境光：晴天的環境光（從晴天天空算出來的）→ 暴風雨版（調暗、偏冷），每幀依程度混合
@@ -187,12 +193,14 @@ public class WeatherController : MonoBehaviour
     ParticleSystem rain, splash, curtains;
     float curtainSpawn, mistSpawn;
 
-    // 遮雨：玩家周圍一格一格往上打射線，記住每一格屋頂的高度，那格屋頂以下的雨滴直接清掉
+    // 遮雨：把地圖切成一格一格，從天上往下打射線，記住每一格「最高的東西」多高，雨滴低於那個高度就清掉
+    // 島不會動，每格只量一次；玩家走動時只補新進入範圍的格子（陣列循環使用）
     bool sheltered;
     float nextShelterCheck;
     float[] roofY;
-    int shelterHalf;
-    Vector3 shelterCenter;
+    int[] roofCellX, roofCellZ;   // 這個位置目前存的是哪一格（對不上 = 還沒量）
+    int roofN, roofScan;
+    float roofCell;
     ParticleSystem.Particle[] rainBuffer;
     readonly RaycastHit[] shelterHits = new RaycastHit[16];
     AudioLowPassFilter rainLowPass;
@@ -213,6 +221,8 @@ public class WeatherController : MonoBehaviour
 
     static readonly int ExposureId = Shader.PropertyToID("_Exposure");
     static readonly int RotationId = Shader.PropertyToID("_Rotation");
+    static readonly int SunInTextureId = Shader.PropertyToID("_SunInTexture");
+    static readonly int SunDirectionId = Shader.PropertyToID("_SunDirection");
 
 #if UNITY_EDITOR
     void OnValidate()
@@ -240,7 +250,8 @@ public class WeatherController : MonoBehaviour
         {
             sunnyInstance = new Material(sunnySky);
             if (sunnyInstance.HasProperty(ExposureId)) sunnyBaseExposure = sunnyInstance.GetFloat(ExposureId);
-            if (sunnyInstance.HasProperty(RotationId)) sunnyBaseRotation = sunnyInstance.GetFloat(RotationId);
+            if (sunnyInstance.HasProperty(RotationId)) sunnyRotation = sunnyInstance.GetFloat(RotationId);
+            SetupDriftingSky();
             SetSky(sunnyInstance);
         }
         if (stormSky) stormInstance = new Material(stormSky);
@@ -259,6 +270,25 @@ public class WeatherController : MonoBehaviour
         thunderSource.maxDistance = 500f;
         thunderSource.dopplerLevel = 0f;
         thunderSource.spread = 90f;
+    }
+
+    // 晴天天空換成「雲會飄、太陽不動」的 Shader（圖片、顏色、亮度照舊）；換不了就維持內建的，整片一起轉
+    void SetupDriftingSky()
+    {
+        if (!keepSunStill || sunnyCloudSpeed == 0f || !sunnyInstance.HasProperty("_FrontTex")) return;
+        var shader = Resources.Load<Shader>("SOFDriftingSky");
+        if (!shader || !shader.isSupported)
+        {
+            Debug.LogWarning("[Weather] 找不到或不支援 Resources/SOFDriftingSky，晴天天空改成整片一起轉");
+            return;
+        }
+        sunnyInstance.shader = shader;   // 同名的屬性（6 張圖、Tint、Exposure、Rotation）會保留
+        Vector3 inTexture = ((Vector3)sunnyInstance.GetVector(SunInTextureId)).normalized;
+        sunnyInstance.SetVector(SunInTextureId, inTexture);
+        // 重新畫的太陽：預設放在天空圖原本的位置（含材質一開始的旋轉）
+        Vector3 dir = Quaternion.Euler(0f, -sunnyRotation, 0f) * inTexture;
+        if (alignSunWithLight && sun) dir = -sun.transform.forward;
+        sunnyInstance.SetVector(SunDirectionId, dir.normalized);
     }
 
     // 晴天的環境光要等 Unity 從天空算完（呼叫 UpdateEnvironment 後的下一幀）才讀得到
@@ -448,6 +478,13 @@ public class WeatherController : MonoBehaviour
             stormRotation = Mathf.Repeat(stormRotation + stormSkyRotateSpeed * Time.deltaTime, 360f);
             stormInstance.SetFloat(RotationId, stormRotation);
         }
+
+        // 晴天：雲慢慢飄
+        if (sunnyInstance && currentSky == sunnyInstance && sunnyInstance.HasProperty(RotationId))
+        {
+            sunnyRotation = Mathf.Repeat(sunnyRotation + sunnyCloudSpeed * Time.deltaTime, 360f);
+            sunnyInstance.SetFloat(RotationId, sunnyRotation);
+        }
     }
 
     // 右鍵選單測試時，場上沒有 Boss 也不要自動放晴
@@ -487,7 +524,11 @@ public class WeatherController : MonoBehaviour
             Vector3 p = cam.transform.position;
             splash.transform.position = new Vector3(p.x, SeaArea.WaterSurfaceY + 0.03f, p.z);
         }
-        if (sheltered) KillShelteredRain();
+        if (shelterFromRain && storm > 0.001f && cam)
+        {
+            UpdateRoofMap(cam);
+            KillShelteredRain();
+        }
         ApplyLighting(storm);
         UpdateFogDome(cam);
     }
@@ -561,28 +602,62 @@ public class WeatherController : MonoBehaviour
 
     // ── 遮雨 ──────────────────────────────────────
 
+    // 玩家頭上有沒有屋頂（只用來決定雨聲要不要變悶）
     void UpdateShelter()
     {
         var cam = Camera.main;
-        if (!cam || !rain) { sheltered = false; return; }
-        Transform player = cam.transform.root;   // XR Origin：玩家自己的碰撞體不算屋頂
+        sheltered = cam && rain && RoofAbove(cam.transform.position, cam.transform.root, out _);
+    }
+
+    static int Wrap(int v, int n) { v %= n; return v < 0 ? v + n : v; }
+
+    // 補量玩家周圍還沒量過的格子，每幀最多 roofRaysPerFrame 條射線
+    void UpdateRoofMap(Camera cam)
+    {
+        float cell = Mathf.Max(0.25f, roofCellSize);
+        if (roofY == null || !Mathf.Approximately(cell, roofCell))
+        {
+            // 範圍 = 雨的發射區 + 雨滴落下途中被風吹走的距離
+            float life = (rainHeight + 4f) / Mathf.Max(1f, rainSpeed);
+            float half = rainArea * 0.5f + (Mathf.Abs(windStrength) + Mathf.Abs(gustStrength)) * life + 1f;
+            roofCell = cell;
+            roofN = Mathf.CeilToInt(half / cell) * 2 + 1;
+            roofY = new float[roofN * roofN];
+            roofCellX = new int[roofN * roofN];
+            roofCellZ = new int[roofN * roofN];
+            for (int i = 0; i < roofCellX.Length; i++) roofCellX[i] = int.MinValue;
+            roofScan = 0;
+        }
+
         Vector3 c = cam.transform.position;
+        int cx = Mathf.FloorToInt(c.x / cell), cz = Mathf.FloorToInt(c.z / cell), h = roofN / 2;
+        int total = roofN * roofN, rays = Mathf.Max(1, roofRaysPerFrame);
+        for (int step = 0; step < total && rays > 0; step++)
+        {
+            int k = roofScan;
+            roofScan = (roofScan + 1) % total;
+            int ix = cx - h + k % roofN, iz = cz - h + k / roofN;
+            int slot = Wrap(iz, roofN) * roofN + Wrap(ix, roofN);
+            if (roofCellX[slot] == ix && roofCellZ[slot] == iz) continue;   // 量過了
+            roofCellX[slot] = ix; roofCellZ[slot] = iz;
+            roofY[slot] = TopSurface((ix + 0.5f) * cell, (iz + 0.5f) * cell, c.y, cam.transform.root);
+            rays--;
+        }
+    }
 
-        // 先看頭頂正上方有沒有東西，沒有就不用做整片檢查
-        if (!RoofAbove(c, player, out _)) { sheltered = false; return; }
-
-        float cell = Mathf.Max(0.25f, shelterCellSize);
-        shelterHalf = Mathf.Max(1, Mathf.CeilToInt(shelterRadius / cell));
-        int n = shelterHalf * 2 + 1;
-        if (roofY == null || roofY.Length != n * n) roofY = new float[n * n];
-        shelterCenter = c;
-        for (int iz = 0; iz < n; iz++)
-            for (int ix = 0; ix < n; ix++)
-            {
-                Vector3 o = c + new Vector3((ix - shelterHalf) * cell, 0f, (iz - shelterHalf) * cell);
-                roofY[iz * n + ix] = RoofAbove(o, player, out float y) ? y : float.NegativeInfinity;
-            }
-        sheltered = true;
+    // 這個位置最高的固定物體（屋頂、地面）有多高；會動的東西（Boss、武器、魚）和玩家不算
+    float TopSurface(float x, float z, float playerY, Transform player)
+    {
+        const float above = 60f;
+        int count = Physics.RaycastNonAlloc(new Vector3(x, playerY + above, z), Vector3.down, shelterHits, above * 2f, ~0, QueryTriggerInteraction.Ignore);
+        float top = float.NegativeInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            var h = shelterHits[i];
+            if (!h.collider || h.collider.attachedRigidbody || h.collider.transform.IsChildOf(player)) continue;
+            if (h.point.y > top) top = h.point.y;
+        }
+        return top;
     }
 
     // 從 origin 往上打射線，找最近的「不是玩家自己」的實體碰撞體
@@ -606,16 +681,14 @@ public class WeatherController : MonoBehaviour
         int max = rain.main.maxParticles;
         if (rainBuffer == null || rainBuffer.Length < max) rainBuffer = new ParticleSystem.Particle[max];
         int count = rain.GetParticles(rainBuffer);
-        float cell = Mathf.Max(0.25f, shelterCellSize);
-        int n = shelterHalf * 2 + 1;
         bool changed = false;
         for (int i = 0; i < count; i++)
         {
             Vector3 p = rainBuffer[i].position;
-            int ix = Mathf.RoundToInt((p.x - shelterCenter.x) / cell) + shelterHalf;
-            int iz = Mathf.RoundToInt((p.z - shelterCenter.z) / cell) + shelterHalf;
-            if (ix < 0 || iz < 0 || ix >= n || iz >= n) continue;
-            if (p.y < roofY[iz * n + ix])   // 在屋頂底下 → 清掉
+            int ix = Mathf.FloorToInt(p.x / roofCell), iz = Mathf.FloorToInt(p.z / roofCell);
+            int slot = Wrap(iz, roofN) * roofN + Wrap(ix, roofN);
+            if (roofCellX[slot] != ix || roofCellZ[slot] != iz) continue;   // 這格還沒量
+            if (p.y < roofY[slot])   // 已經穿過屋頂（或地面）→ 清掉
             {
                 rainBuffer[i].remainingLifetime = 0f;
                 changed = true;
@@ -684,7 +757,6 @@ public class WeatherController : MonoBehaviour
         if (!m) return;
         currentSky = m;
         RenderSettings.skybox = m;
-        if (m == sunnyInstance && m.HasProperty(RotationId)) m.SetFloat(RotationId, sunnyBaseRotation);
         // 只有第一次（遊戲開始）讓 Unity 從晴天天空算環境光；之後換天空不重算，
         // 環境光改由 ApplyLighting 每幀平滑混合，模型才不會在換天空那一刻突然變色
         if (!ambientReady) DynamicGI.UpdateEnvironment();

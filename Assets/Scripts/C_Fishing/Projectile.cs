@@ -46,6 +46,16 @@ public class Projectile : MonoBehaviour
     [Tooltip("每秒最多轉幾度")]
     public float homingTurnRate = 240f;
 
+    [Header("挑戰模式（設定選單切換）")]
+    [Tooltip("魚叉、三叉戟的判定半徑（公尺），取代上面的 Hit Assist Radius。留一點點避免高速穿過魚")]
+    public float challengeHitRadius = 0.05f;
+    [Tooltip("勾選 = 挑戰模式入水後也會追魚")]
+    public bool challengeHoming = false;
+    [Tooltip("漁網、炸彈的範圍倍率（0.7 = 邊長剩 7 成）")]
+    [Range(0.2f, 1f)] public float challengeAreaScale = 0.7f;
+    [Tooltip("魚叉、三叉戟入水時，幾公尺內的魚會被嚇跑。0 = 關閉")]
+    public float challengeScareRadius = 4f;
+
     [Header("漁網")]
     [Tooltip("丟出去後幾秒張開到完整大小")]
     public float netOpenTime = 0.6f;
@@ -132,13 +142,14 @@ public class Projectile : MonoBehaviour
         if (left > 0f) return;
 
         Vector3 p = transform.position;
-        if (fuseInWater) FeedbackFX.Splash(new Vector3(p.x, waterSurfaceY, p.z), tool.areaRadius);
+        if (fuseInWater) FeedbackFX.Splash(new Vector3(p.x, waterSurfaceY, p.z), AreaRadius);
         OnBombExploded?.Invoke(tool, p, fuseInWater);   // A5b SfxManager 播爆炸聲
         Resolve(AreaDamage(fuseInWater ? waterSurfaceY : p.y));
     }
     ToolData tool;
     ThrowController owner;
     float launchTime;
+    bool challengeThrow;   // 出手時是挑戰模式：用力甩會飛超過 maxFlightTime，要等到落海 / 落地才結算
     bool resolved;
 
     RigidbodyInterpolation flightInterpolation;
@@ -166,6 +177,7 @@ public class Projectile : MonoBehaviour
         rb.velocity = velocity; // 升級到 Unity 6 時改成 rb.linearVelocity
         rb.drag = data ? data.airDrag : 0f;
         launchTime = Time.time;
+        challengeThrow = ThrowController.Challenge;
         lastPos = transform.position;
 
         Vector3 flat = Vector3.ProjectOnPlane(velocity, Vector3.up);
@@ -195,7 +207,23 @@ public class Projectile : MonoBehaviour
             Vector3 ls = mf.transform.lossyScale;
             width = Mathf.Max(s.x * Mathf.Abs(ls.x), s.z * Mathf.Abs(ls.z));
         }
-        netOpenScale = Mathf.Max(1f, tool.areaRadius * 2f / Mathf.Max(0.05f, width));
+        netOpenScale = Mathf.Max(1f, AreaRadius * 2f / Mathf.Max(0.05f, width));
+    }
+
+    float AreaRadius => tool.areaRadius * (challengeThrow ? challengeAreaScale : 1f);
+    bool scared;
+
+    // 挑戰模式：武器入水的水花會把附近的魚嚇跑（一次出手只嚇一次）
+    void ScareFish(Vector3 pos)
+    {
+        if (scared || !challengeThrow || challengeScareRadius <= 0f || pos.y > waterSurfaceY) return;
+        scared = true;
+        var done = new HashSet<Fish>();
+        foreach (var col in Physics.OverlapSphere(pos, challengeScareRadius, ~0, QueryTriggerInteraction.Collide))
+        {
+            var fish = col.GetComponentInParent<Fish>();
+            if (fish && done.Add(fish)) fish.Scare(pos);
+        }
     }
 
     bool SingleTarget => tool != null && tool.areaRadius <= 0f && !tool.isBossSummon;
@@ -207,10 +235,11 @@ public class Projectile : MonoBehaviour
         if (!SingleTarget) { lastPos = transform.position; return; }
 
         Vector3 pos = rb.position;
-        Homing(pos);
+        if (!challengeThrow || challengeHoming) Homing(pos);
 
         // 從上一幀位置到現在掃一顆球：粗判定 + 防止高速穿過魚
-        if (hitAssistRadius > 0f)
+        float hitRadius = challengeThrow ? challengeHitRadius : hitAssistRadius;
+        if (hitRadius > 0f)
         {
             Vector3 d = pos - lastPos;
             float dist = d.magnitude;
@@ -218,15 +247,16 @@ public class Projectile : MonoBehaviour
             {
                 IDamageable best = null;
                 float bestDist = float.MaxValue;
-                foreach (var h in Physics.SphereCastAll(lastPos, hitAssistRadius, d / dist, dist, ~0, QueryTriggerInteraction.Collide))
+                foreach (var h in Physics.SphereCastAll(lastPos, hitRadius, d / dist, dist, ~0, QueryTriggerInteraction.Collide))
                 {
-                    var target = h.collider.GetComponentInParent<IDamageable>();
+                    var target = TargetOf(h.collider);
                     if (target == null || (target is Fish f && f.IsDead)) continue;
                     if (h.distance < bestDist) { bestDist = h.distance; best = target; }
                 }
                 if (best != null) { best.TakeDamage(tool.damage); Resolve(true); return; }
             }
         }
+        ScareFish(pos);   // 放在命中判定後面：正中的不會先跑掉
         lastPos = pos;
     }
 
@@ -264,7 +294,7 @@ public class Projectile : MonoBehaviour
             {
                 SetNetOpen(Mathf.Clamp01((Time.time - launchTime) / Mathf.Max(0.01f, netOpenTime)));
                 if (transform.position.y < waterSurfaceY) StartNetSinking();
-                else if (Time.time - launchTime > tool.maxFlightTime) Resolve(false);
+                else if (Time.time - launchTime > (BossController.Active || challengeThrow ? Mathf.Max(tool.maxFlightTime, mustLandMaxTime) : tool.maxFlightTime)) Resolve(false);
             }
             return;
         }
@@ -289,7 +319,8 @@ public class Projectile : MonoBehaviour
         // 單體武器沉太深 → 一定沒射中
         if (y < waterSurfaceY - missDepth) { Resolve(false); return; }
         // 召喚道具、炸彈一定要落地 / 落海才有結果：往高處丟會飛超過 maxFlightTime，不能在半空中就刪掉
-        bool mustLand = tool.isBossSummon || IsBomb;
+        // Boss 在 60 m 外，往高處丟要飛 4 秒以上，Boss 戰時所有武器都等到落海才算沒中
+        bool mustLand = tool.isBossSummon || IsBomb || BossController.Active || challengeThrow;
         if (Time.time - launchTime <= (mustLand ? Mathf.Max(tool.maxFlightTime, mustLandMaxTime) : tool.maxFlightTime)) return;
         if (tool.isBossSummon)   // 真的一直沒落下來（卡住、飛出地圖）：沒有用掉，跟玩家說
             WeaponInventory.ShowMessage(Loc.Get("boss_bait_timeout", "相機沒有掉進海裡，已回到物品欄"));
@@ -314,8 +345,10 @@ public class Projectile : MonoBehaviour
 
         if (IsBomb)
         {
-            // 直接砸到 Boss（頭或身體）→ 當場爆炸，不會彈開掉進遠處的海裡
-            if (!fuseLit && other.GetComponentInParent<BossController>() && !other.GetComponentInParent<BossTentacleHitbox>())
+            // 直接砸到 Boss（頭、身體或觸手）→ 當場爆炸，不會彈開掉進遠處的海裡
+            // 例外：正抓著玩家的觸手就纏在身上，不然一丟出去就在自己臉上爆
+            var tentacle = other.GetComponentInParent<BossTentacleHitbox>();
+            if (!fuseLit && other.GetComponentInParent<BossController>() && !(tentacle && tentacle.IsHolding))
             {
                 LightFuse(false);
                 explodeAt = Time.time;
@@ -333,10 +366,17 @@ public class Projectile : MonoBehaviour
             return;
         }
 
-        var target = other.GetComponentInParent<IDamageable>();
+        var target = TargetOf(other);
         if (target != null) { target.TakeDamage(tool.damage); Resolve(true); }
         else if (isWater) Resolve(false);
         else if (!other.isTrigger) Resolve(false);   // 撞到島、碼頭等實體 → 未命中，工具馬上回到手上
+    }
+
+    // 碰撞體 → 要扣血的對象。Boss 抓人的觸手有很多節，統一換成同一個對象，一次攻擊只算一下
+    static IDamageable TargetOf(Collider c)
+    {
+        var tentacle = c.GetComponentInParent<BossTentacleHitbox>();
+        return tentacle ? tentacle.Target : c.GetComponentInParent<IDamageable>();
     }
 
     // 正方形範圍（半邊長 areaRadius，方向跟著丟出去的水平方向），從 topY 往下 blastDepth 公尺
@@ -345,7 +385,7 @@ public class Projectile : MonoBehaviour
     {
         var done = new HashSet<IDamageable>();
         DamageInBox(topY + blastAboveWater, topY - blastDepth, done);
-        Debug.Log($"[Projectile] {tool.toolName} 範圍結算，{tool.areaRadius * 2:0.#}×{tool.areaRadius * 2:0.#}m，打到 {done.Count} 個");
+        Debug.Log($"[Projectile] {tool.toolName} 範圍結算，{AreaRadius * 2:0.#}×{AreaRadius * 2:0.#}m，打到 {done.Count} 個");
         return done.Count > 0;
     }
 
@@ -354,10 +394,10 @@ public class Projectile : MonoBehaviour
         Vector3 p = transform.position;
         float half = Mathf.Max(0.05f, (topY - bottomY) * 0.5f);
         var center = new Vector3(p.x, (topY + bottomY) * 0.5f, p.z);
-        var extents = new Vector3(tool.areaRadius, half, tool.areaRadius);
+        var extents = new Vector3(AreaRadius, half, AreaRadius);
         foreach (var col in Physics.OverlapBox(center, extents, areaYaw, ~0, QueryTriggerInteraction.Collide))
         {
-            var target = col.GetComponentInParent<IDamageable>();
+            var target = TargetOf(col);
             if (target == null || (target is Fish f && f.IsDead) || !done.Add(target)) continue;
             target.TakeDamage(tool.damage);
         }

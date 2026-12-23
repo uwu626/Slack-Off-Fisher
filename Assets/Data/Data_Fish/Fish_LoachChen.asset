@@ -19,7 +19,7 @@ MonoBehaviour:
   maxWeight: 0.04
   modelPrefab: {fileID: -1415846153960113113, guid: faae892ac06a6c34397d45046d5da388, type: 3}
   modelScale: 0.5
-  modelYawOffset: 180
+  modelYawOffset: 0
   jumpChanceOverride: -1
   rewardMultiplier: 300
   material: {fileID: 0}

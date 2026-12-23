@@ -43,8 +43,13 @@ public class FirstCatchRevealController : MonoBehaviour
     public float rotateSpeed = 90f;
     [Tooltip("魚出現在玩家眼睛前方幾公尺")]
     public float spawnDistance = 1.2f;
-    [Tooltip("勾選：魚跟著頭移動；不勾：固定在出現的位置（比較不會暈）")]
-    public bool followHead = false;
+    [Tooltip("勾選：展示跟著玩家走（走路、跳躍、搖桿轉視角都會跟上）；不勾：固定在出現的位置")]
+    public bool followPlayer = true;
+    [Tooltip("轉頭超過幾度，展示才慢慢轉回正前方。小幅度轉頭不跟，不會黏在臉上晃")]
+    [Range(0f, 60f)] public float followAngle = 25f;
+    [Tooltip("跟上玩家位置 / 轉回正前方的速度（越大越快）")]
+    public float followMoveSpeed = 12f;
+    public float followTurnSpeed = 5f;
     [Tooltip("放大 / 縮小時有一點彈性（放大會稍微超過再縮回）")]
     public bool bouncyScale = true;
 
@@ -95,7 +100,10 @@ public class FirstCatchRevealController : MonoBehaviour
     Material dimMaterial;
     Transform currentPivot;          // 正在旋轉的魚（外層，負責縮放、旋轉）
     Transform currentTextRoot;
-    Vector3 headOffsetAtSpawn;       // followHead 用
+    // followPlayer 用：展示目前面向的水平角度、離眼睛多遠、平滑後的頭部位置
+    float anchorYaw, displayDistance;
+    Vector3 followedHead;
+    bool turning;
     float displayScale = 1f;         // 魚太大、放到最遠還塞不下時 < 1
     readonly List<Material> tempMaterials = new List<Material>();
 
@@ -162,11 +170,36 @@ public class FirstCatchRevealController : MonoBehaviour
         // 全程旋轉：繞世界 Y 軸，正值從上往下看是順時針
         currentPivot.Rotate(0f, rotateSpeed * Time.unscaledDeltaTime, 0f, Space.World);
 
-        if (followHead && head)
+    }
+
+    // LateUpdate：等玩家這一幀移動完再跟，才不會慢半拍抖動
+    void LateUpdate()
+    {
+        if (!followPlayer || !currentPivot || !head) return;
+        float dt = Time.unscaledDeltaTime;
+
+        // 方向：頭轉太多才轉回正前方
+        Vector3 look = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+        if (look.sqrMagnitude > 0.0001f)
         {
-            currentPivot.position = head.position + headOffsetAtSpawn;
-            if (currentTextRoot) currentTextRoot.position = currentPivot.position + textLocalOffset;
+            float headYaw = Quaternion.LookRotation(look).eulerAngles.y;
+            if (Mathf.Abs(Mathf.DeltaAngle(anchorYaw, headYaw)) > followAngle) turning = true;
+            if (turning)
+            {
+                anchorYaw = Mathf.LerpAngle(anchorYaw, headYaw, 1f - Mathf.Exp(-followTurnSpeed * dt));
+                if (Mathf.Abs(Mathf.DeltaAngle(anchorYaw, headYaw)) < 2f) turning = false;
+            }
         }
+
+        // 位置：平滑跟上頭；被傳送（重生）時直接跳過去
+        followedHead = (head.position - followedHead).sqrMagnitude > 9f
+            ? head.position
+            : Vector3.Lerp(followedHead, head.position, 1f - Mathf.Exp(-followMoveSpeed * dt));
+
+        Quaternion facing = Quaternion.Euler(0f, anchorYaw, 0f);
+        currentPivot.position = followedHead + facing * Vector3.forward * displayDistance;
+        if (currentTextRoot)
+            currentTextRoot.SetPositionAndRotation(currentPivot.position + textLocalOffset, facing);
     }
 
     // ---------- 佇列 ----------
@@ -274,8 +307,12 @@ public class FirstCatchRevealController : MonoBehaviour
         {
             var model = Instantiate(fish.modelPrefab, currentPivot);
             model.transform.localPosition = Vector3.zero;
-            model.transform.localRotation = Quaternion.Euler(0f, fish.modelYawOffset, 0f);
             model.transform.localScale = Vector3.one * fish.modelScale;   // 和池子裡一樣大
+            // 方向跟池子裡游的魚用同一套算法（量長寬時 pivot 要先轉正）
+            Quaternion pivotRot = currentPivot.rotation;
+            currentPivot.rotation = Quaternion.identity;
+            Fish.OrientModel(model, fish.modelPrefab, fish.modelYawOffset);
+            currentPivot.rotation = pivotRot;
 
             MakeDisplayOnly(model);
 
@@ -303,7 +340,10 @@ public class FirstCatchRevealController : MonoBehaviour
 
         Vector3 center = head.position + fwd * distance;
         currentPivot.position = center;
-        headOffsetAtSpawn = center - head.position;
+        displayDistance = distance;
+        anchorYaw = Quaternion.LookRotation(fwd).eulerAngles.y;
+        followedHead = head.position;
+        turning = false;
 
         float textScale = scaleTextWithDistance ? distance / Mathf.Max(0.1f, spawnDistance) : 1f;
         BuildText(fish, center, fwd, halfHeight * displayScale, textScale);

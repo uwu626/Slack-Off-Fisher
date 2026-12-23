@@ -35,10 +35,11 @@ public class ThrowController : MonoBehaviour
     [Tooltip("勾選：開始時手上沒有武器（不管 Current Tool 填什麼），要到小屋拿")]
     public bool startEmptyHanded = true;
 
-    [Header("瞄準輔助（建議開著）")]
+    [Header("休閒模式：瞄準輔助（建議開著）")]
     [Tooltip("勾選：按住扳機時用「手把指的方向」決定落點，畫出來的線就是魚叉會飛的路線；\n" +
              "甩一下 + 放開扳機就照線丟出去（甩多大力不影響落點）。\n" +
-             "不勾：原本的純物理投擲（手甩多快、往哪甩就飛多遠，很難控制）")]
+             "不勾：純物理投擲（跟挑戰模式一樣的丟法）\n" +
+             "玩家在設定選單切到「挑戰」時，不管這裡有沒有勾都會用純物理投擲")]
     public bool assistedAim = true;
     [Tooltip("輔助模式的出手速度（m/s）。越大丟越遠：16 → 斜 45 度約 26 公尺")]
     public float assistLaunchSpeed = 18f;
@@ -48,6 +49,14 @@ public class ThrowController : MonoBehaviour
     public bool assistRequireFlick = true;
     [Tooltip("指向用的物件，留空 = 這個控制器本身（手把前方）")]
     public Transform aimTransform;
+
+    [Header("挑戰模式（玩家在設定選單切換：沒有瞄準線，甩多快就飛多遠）")]
+    [Tooltip("挑戰模式手速至少要多快（m/s）才丟得出去。輕甩約 1、正常丟約 3、用力約 5")]
+    public float challengeMinThrowSpeed = 2f;
+    [Tooltip("挑戰模式的力道，1 = 原本的力道。覺得太難丟遠就調大")]
+    [Range(0.5f, 2f)] public float challengePower = 1f;
+    [Tooltip("挑戰模式的出手速度上限（m/s）。避免手把追蹤瞬間跳動時，武器飛到看不見的地方")]
+    public float challengeMaxSpeed = 40f;
 
     [Header("移動補正（A5 移動系統加入後新增）")]
     [Tooltip("用玩家身體（XR Origin）當基準記錄手的位置。留空會自動找。\n" +
@@ -76,16 +85,27 @@ public class ThrowController : MonoBehaviour
     bool waitTriggerRelease;                   // 取消後要先放開扳機才能再瞄準
     bool noToolPromptShown;                    // 沒武器的提示，按一次扳機只顯示一次
     CharacterController bodyController;        // inheritBodyVelocity 用
+    Transform sampleSpace;                     // 記錄手的位置用的基準（Camera Offset）
+
+    /// <summary>現在是不是挑戰模式（設定選單切換）</summary>
+    public static bool Challenge => SettingsManager.IsChallengeMode;
+    /// <summary>現在丟東西有沒有用瞄準輔助</summary>
+    public bool UseAssist => assistedAim && !Challenge;
+    float RequiredSpeed => Challenge ? challengeMinThrowSpeed : minThrowSpeed;
 
     void Awake()
     {
         if (startEmptyHanded) currentTool = null;
         InitAimLine();
+        var origin = GetComponentInParent<XROrigin>();
         if (!trackingSpace)
         {
-            var origin = GetComponentInParent<XROrigin>();
             if (origin) trackingSpace = origin.Origin ? origin.Origin.transform : origin.transform;
         }
+        // 用 Camera Offset 當基準：右搖桿抬頭 / 低頭轉的是它，用 XR Origin 的話推搖桿會被當成甩手
+        sampleSpace = trackingSpace;
+        if (origin && origin.CameraFloorOffsetObject && transform.IsChildOf(origin.CameraFloorOffsetObject.transform))
+            sampleSpace = origin.CameraFloorOffsetObject.transform;
         if (trackingSpace) bodyController = trackingSpace.GetComponent<CharacterController>();
         else Debug.LogWarning("[Throw] 找不到 XR Origin，手速會改用世界座標計算（移動時會不準）");
     }
@@ -122,7 +142,7 @@ public class ThrowController : MonoBehaviour
         {
             BeginAim();
             Vector3 dir = Camera.main ? Camera.main.transform.forward : holdPoint.forward;
-            Launch(assistedAim ? AssistVelocity(AimForward) : dir * debugThrowSpeed, "除錯鍵");
+            Launch(UseAssist ? AssistVelocity(AimForward) : dir * debugThrowSpeed, "除錯鍵");
             return;
         }
 
@@ -164,7 +184,7 @@ public class ThrowController : MonoBehaviour
     {
         float now = Time.time;
         // 記錄「相對於玩家身體」的位置，身體移動 / 轉向不會被當成甩手
-        Vector3 pos = trackingSpace ? trackingSpace.InverseTransformPoint(holdPoint.position) : holdPoint.position;
+        Vector3 pos = sampleSpace ? sampleSpace.InverseTransformPoint(holdPoint.position) : holdPoint.position;
         samples.Enqueue((now, pos));
         while (samples.Count > 2 && samples.Peek().t < now - sampleWindow) samples.Dequeue();
 
@@ -204,10 +224,17 @@ public class ThrowController : MonoBehaviour
     public Vector3 PredictLaunchVelocity()
     {
         if (currentTool == null) return Vector3.zero;
-        if (assistedAim) return AssistVelocity(AimForward);   // 輔助模式：線一直跟著手把方向
+        if (UseAssist) return AssistVelocity(AimForward);   // 輔助模式：線一直跟著手把方向
         Vector3 v = GetAverageVelocity();
         if (v.magnitude < minThrowSpeed) return Vector3.zero;
-        Vector3 launch = v * currentTool.forceMultiplier * throwPowerMultiplier;
+        return PhysicalVelocity(v);
+    }
+
+    // 純物理投擲：手速 × 武器力道 × 共用倍率（挑戰模式另外有自己的倍率和上限）
+    Vector3 PhysicalVelocity(Vector3 handVelocity)
+    {
+        Vector3 launch = handVelocity * currentTool.forceMultiplier * throwPowerMultiplier;
+        if (Challenge) launch = Vector3.ClampMagnitude(launch * challengePower, challengeMaxSpeed);
         if (inheritBodyVelocity && bodyController) launch += bodyController.velocity;
         return launch;
     }
@@ -223,27 +250,30 @@ public class ThrowController : MonoBehaviour
         if (dt <= 0f) return Vector3.zero;
         Vector3 v = (last.pos - first.pos) / dt;
         // 轉回世界座標（TransformVector 會一併處理 XR Origin 的縮放）
-        return trackingSpace ? trackingSpace.TransformVector(v) : v;
+        return sampleSpace ? sampleSpace.TransformVector(v) : v;
     }
 
     // 放開扳機：算手速，太慢視為取消，否則乘上力道倍率丟出去
     void Release()
     {
         Vector3 v = GetAverageVelocity();
-        Log($"放開扳機，手速 {v.magnitude:F2} m/s（門檻 {minThrowSpeed}）");
+        Log($"放開扳機，手速 {v.magnitude:F2} m/s（門檻 {RequiredSpeed}）");
 
-        if (assistedAim)
+        if (UseAssist)
         {
             if (FlickRequired() && v.magnitude < minThrowSpeed) { Log("沒有甩 → 視為取消"); CancelAim(); return; }
             Launch(AssistVelocity(AssistDirection(true)), "輔助投擲");
             return;
         }
 
-        if (v.magnitude < minThrowSpeed) { Log("手速太慢 → 視為取消"); CancelAim(); return; } // 誤觸保護
-
-        Vector3 launchVelocity = v * currentTool.forceMultiplier * throwPowerMultiplier;
-        if (inheritBodyVelocity && bodyController) launchVelocity += bodyController.velocity;
-        Launch(launchVelocity, "投擲");
+        if (v.magnitude < RequiredSpeed)   // 誤觸保護；挑戰模式的門檻比較高
+        {
+            Log("手速太慢 → 視為取消");
+            CancelAim();
+            if (Challenge) WeaponInventory.ShowMessage(Loc.Get("hint_swing_harder", "甩得太慢，沒有丟出去"));
+            return;
+        }
+        Launch(PhysicalVelocity(v), Challenge ? "挑戰模式投擲" : "投擲");
     }
 
     // 魚叉脫離手、開始飛行，狀態進入 Flying 等 Projectile 回報結果
@@ -390,7 +420,7 @@ public class ThrowController : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!showAimLine || CurrentState != State.Aiming || !holdPoint)
+        if (!showAimLine || Challenge || CurrentState != State.Aiming || !holdPoint)
         {
             HideAimLine();
             return;
@@ -399,7 +429,7 @@ public class ThrowController : MonoBehaviour
         Vector3 v = PredictLaunchVelocity();
         if (v == Vector3.zero) { HideAimLine(); return; }   // 揮太慢，放開會被取消
 
-        float k = assistedAim ? 0f : aimLineSmoothing;   // 輔助模式本來就穩，不用平滑（線才會跟出手完全一樣）
+        float k = UseAssist ? 0f : aimLineSmoothing;   // 輔助模式本來就穩，不用平滑（線才會跟出手完全一樣）
         aimSmoothedVelocity = aimSmoothedVelocity == Vector3.zero ? v : Vector3.Lerp(v, aimSmoothedVelocity, k);
         Simulate(holdPoint.position, aimSmoothedVelocity);
     }

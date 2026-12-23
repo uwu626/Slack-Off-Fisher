@@ -11,6 +11,11 @@ settings_mute,靜音,Mute
 settings_language,語言,Language
 settings_lefthand,左手慣用模式,Left-Handed Mode
 settings_gravity,介面套用重力,UI Gravity
+settings_mode,遊戲模式,Mode
+settings_mode_casual,休閒,Casual
+settings_mode_challenge,挑戰,Challenge
+settings_mode_casual_info,休閒：有瞄準線，指哪丟哪，輕輕甩就能丟出去。,"Casual: an aim line shows where it lands, and a light swing is enough."
+settings_mode_challenge_info,挑戰：沒有瞄準線，要用力甩。魚更少、更快、會逃跑，Boss 也更兇。,"Challenge: no aim line, so swing hard. Fish are fewer, faster and easily scared, and the Boss hits harder."
 settings_reset,恢復預設,Reset
 settings_back,返回,Back
 stats_title,統計,Statistics
@@ -53,6 +58,7 @@ shop_got,取得 {0},Got {0}
 shop_label_owned,已擁有,Owned
 shop_label_free,免費,Free
 hint_no_weapon,手上沒有武器：到小屋拿武器，放進物品欄,No weapon: take one from the hut and put it in your inventory
+hint_swing_harder,甩得太慢，沒有丟出去,Too slow. Swing harder to throw
 hud_no_weapon,武器：無（到小屋拿武器，放進物品欄）,Weapon: none (get one from the hut)
 shop_sea_to_inventory,{0} 掉進海裡，已收回物品欄,{0} fell into the sea and was returned to your inventory
 shop_sea_inventory_full,{0} 掉進海裡，物品欄滿了，放回小屋,"{0} fell into the sea; inventory full, returned to the hut"
@@ -88,7 +94,7 @@ teaching_finish,完成,Got it
 teaching_title_1,移動 & 轉向,Movement & Turning
 teaching_title_2,抓取,Grab
 teaching_title_3,開啟物品欄,Open Inventory
-teaching_title_4,抓取物品,Grab Items
+teaching_title_4,放進物品欄,Store Items
 teaching_title_5,裝備物品,Equip Items
 teaching_title_6,使用物品,Use Items
 teaching_title_7,丟下物品,Drop Items
@@ -100,12 +106,51 @@ teaching_turning,轉向,Turning
 teaching_grab,抓取,Grab
 teaching_inventory,物品欄,Inventory
 teaching_interaction,互動,Interaction
-teaching_grab_text,抓取物品時開啟物品欄，指到物品欄上後點擊食指板機放入。,"While grabbing, open Inventory. Point & press Trigger to store."
-teaching_equip_text,開啟物品欄並指到指定物品，點擊食指板機裝備該物品。,"Open Inventory and point at the target item. Press Trigger to Equip it."
-teaching_use_text,裝備物品後點擊右手食指板機使用物品。,"Once equipped, press the right Trigger to Use it."
-teaching_drop_text,開啟物品欄並指到指定物品，按住左手抓取鍵以移動物品或丟下。,"Open Inventory and point at the target item. Hold left Grip to move or Drop it."
-teaching_money_text,當捕捉到魚時將會獲得金錢，當魚越重獲得的金錢也會越多。,"Earn Money when you catch a fish. The heavier the fish, the more you earn."
-teaching_summon_text,裝備召喚道具並將其丟進海裡以召喚 Boss。,"Equip the summon item and throw it into the sea to summon the Boss."
-teaching_attacks_text_1,Boss 將會丟石頭，避開紅色警示區，否則會受傷。,"The Boss throws rocks. Avoid the red warning zone or take damage."
-teaching_attacks_text_2,當 Boss 伸出觸手抓玩家時避開紅色警示區，否則會被抓住。,"When the Boss's tentacle reaches out, avoid the red warning zone or get grabbed."
-teaching_attacks_text_3,如果被抓住，使用魚叉或三叉戟攻擊那隻觸手三次。,"If grabbed, Use the Harpoon or Trident to hit that tentacle 3 times."
+teaching_grab_text,左手抓著物品不要放，再按住 X 打開物品欄。\n把物品拖到空格上，放開抓取鍵就放進去了。,Keep holding the item with your left hand and hold X to open the Inventory.\nDrag the item onto an empty slot and release Grip.
+teaching_equip_text,打開物品欄，指著想用的武器，按食指扳機就會換到手上。,"Open the Inventory, point at a weapon and press Trigger to equip it."
+teaching_use_text,按住扳機，用右手瞄準，淡藍色圓圈是落點；往前甩並放開扳機，就會丟出去。\n不想丟了：瞄準時按一下右手抓取鍵取消。,"Hold Trigger and aim with your right hand. The light blue circle is where it lands. Swing forward and release to throw.\nTo cancel, press the right Grip while aiming."
+teaching_use_text_challenge,按住扳機，用力往前甩並放開。沒有瞄準線，甩太輕丟不出去。\n魚游得很快，要丟在牠的前面；沒丟中會嚇跑附近的魚。\n不想丟了：放開前按一下右手抓取鍵。,"Hold Trigger, swing hard and release. No aim line, and a weak swing won't throw.\nFish are fast, so throw ahead of them. A miss scares off fish nearby.\nTo cancel, press the right Grip before releasing."
+teaching_drop_text,指著物品按住抓取鍵，把它拿出來。\n在物品欄外面放開：丟掉（回小屋可以免費再拿）。\n在別的格子放開：換位置。,Point at an item and hold Grip to pull it out.\nRelease outside: drop it (free to take again at the hut).\nRelease on another slot: move it.
+teaching_money_text,打到魚就會拿到錢，同一種魚越重，拿到的錢越多。,"Catching fish earns money. The heavier the fish, the more you earn."
+teaching_summon_text,裝備 Boss 召喚道具（相機），把它丟進海裡，Boss 就會出現。掉在地上的話，走過去撿回來。\n注意：Boss 戰時掉進海裡會直接溺死！,"Equip the Boss Summon Bait (camera) and throw it into the sea. If it lands on the ground, walk over to pick it up.\nWarning: falling into the sea during the boss fight is deadly!"
+teaching_attacks_text_1,Boss 會丟石頭，紅圈就是落點，趕快走出去，被砸到會扣血。\n飛過來的石頭也可以用武器打碎。,"The Boss throws rocks. The red circle is where they land, so step out of it.\nYou can also break a rock in the air with a weapon."
+teaching_attacks_text_1_challenge,Boss 會連丟三顆石頭，後兩顆會瞄準你走的方向。走出紅圈後就換方向，不要一直直線走。\n飛過來的石頭也可以用武器打碎。,"The Boss throws three rocks in a row. The last two aim where you are walking, so leave each circle and change direction.\nYou can also break a rock in the air with a weapon."
+teaching_attacks_text_2,紅圈會先跟著你，停住的那一刻馬上離開，不然會被觸手抓住。,"The red circle follows you first. The moment it stops, move away or the tentacle will grab you."
+teaching_attacks_text_2_challenge,紅圈比較大，停住後大約兩秒觸手就會甩下來。一停住就馬上往外走，不要等。,"The red circle is bigger, and the tentacle strikes about two seconds after it stops. Start walking out as soon as it stops."
+teaching_attacks_text_3,被抓住會先被舉高，接著一直扣血。\n舉到最高後，把魚叉或三叉戟丟向抓著你的觸手，丟中三次就會放開你。,"You are lifted up first, then keep losing health.\nOnce at the top, throw the Harpoon or Trident at the tentacle holding you. Hit it 3 times to break free."
+teaching_index,目錄,Index
+teaching_title_index,教學目錄,Tutorial Index
+teaching_hint_click,用左手射線指著按鈕，按左手食指扳機點選,Point the left ray at a button and press the left Trigger
+teaching_title_move,移動,Movement
+teaching_title_turn,轉視角,Look Around
+teaching_title_jump,跳躍 & 身高校正,Jump & Height
+teaching_title_menu,選單 & 圖鑑,Menu & Guide
+teaching_title_mode,捕魚模式,Fishing Mode
+teaching_title_challenge,挑戰模式,Challenge Mode
+teaching_title_shop,購買武器,Buy Weapons
+teaching_title_rock,Boss 投石,Boss: Rocks
+teaching_title_grabbed,Boss 抓人,Boss: Grab
+teaching_title_escape,掙脫觸手,Break Free
+teaching_key_move,左搖桿,Left Stick
+teaching_key_turn,右搖桿,Right Stick
+teaching_key_jump,右手 B 鍵 / 按下左搖桿,Right B / Press Left Stick
+teaching_key_grab,左手射線 + 按住抓取鍵,Left ray + hold Grip
+teaching_key_inventory,按住左手 X 或右手 A,Hold Left X or Right A
+teaching_key_store,按住左手 X + 食指扳機,Hold Left X + Trigger
+teaching_key_use,按住右手食指扳機，甩出去放開,"Hold Right Trigger, swing, release"
+teaching_key_drop,按住左手 X + 抓取鍵,Hold Left X + Grip
+teaching_key_mode,左手選單鍵（三條線）,Left Menu Button (three lines)
+teaching_key_challenge,選單 → 設定 → 遊戲模式,Menu > Settings > Mode
+teaching_key_dodge,離開紅色警示區,Leave the red zone
+teaching_key_escape,用武器丟中觸手三次,Hit the tentacle 3 times
+teaching_text_move,往哪推就往哪走，方向以你看的方向為準。,Push the stick to walk. Forward is wherever you are looking.
+teaching_text_turn,左右推：一次轉 45 度。\n上下推：抬頭、低頭。\n不用真的轉身，坐著也能玩。,Left / right: turn 45° at a time.\nUp / down: look up or down.\nNo need to turn your body.
+teaching_text_jump,按 B 跳躍。\n覺得視角太高或太低時，按下左搖桿重新校正身高。,"Press B to jump.\nIf your view feels too high or too low, press the left stick in to recalibrate."
+teaching_text_grab,用左手的射線指著物品，按住中指抓取鍵，就能把它抓起來。\n按著不放可以拖著移動，放開就放手。,Point the left ray at an item and hold Grip to pick it up.\nKeep holding to drag it around. Release to let go.
+teaching_text_inventory,按住不放，物品欄就會打開；放開就關閉。\n上面四格放物品，左下是選單，右下是圖鑑。,"Keep holding to open the Inventory. Release to close it.\nFour slots hold items. Lower left is the Menu, lower right is the Field Guide."
+teaching_text_menu,打開：在物品欄指著左下的選單或右下的圖鑑，按食指扳機。\n收起：再打開物品欄，點同一個圖示一次。,"Open: in the Inventory, point at the Menu (lower left) or Field Guide (lower right) and press Trigger.\nPut away: open the Inventory and select the same icon again."
+teaching_text_mode,按一下切換。\n捕魚模式：右手可以瞄準、丟武器。\n退出後：武器會收起來，不能丟。想再捕魚就再按一次。,Press to switch.\nFishing Mode: aim and throw weapons with your right hand.\nOutside it: your weapon is put away. Press again to fish.
+teaching_text_challenge,覺得太簡單，就切換成挑戰：\n沒有瞄準線，要用力甩才丟得出去。\n魚更少、更快，會被嚇跑；漁網和炸彈的範圍變小。\nBoss 血更多，攻擊更快。隨時可以切回休閒。,"Too easy? Switch to Challenge:\nNo aim line, and you must swing hard.\nFish are fewer, faster and easily scared. Net and Bomb areas are smaller.\nThe Boss has more health and attacks faster. Switch back any time."
+teaching_text_shop,用左手射線抓起小屋裡的武器，拖進物品欄才會扣錢；中途放手就取消。\n購買順序：三叉戟、漁網、炸彈、Boss 召喚道具。,"Grab a weapon in the hut with the left ray and drag it into your Inventory to pay. Let go to cancel.\nOrder: Trident, Net, Bomb, Boss Summon Bait."
+teaching_key_put,抓著物品 + 按住 X,Hold item + hold X
+teaching_to_index,回到目錄,Back to Index

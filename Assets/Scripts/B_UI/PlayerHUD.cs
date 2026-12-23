@@ -28,6 +28,8 @@ public class PlayerHUD : MonoBehaviour
     public TMP_FontAsset font;
     [Tooltip("稍微轉向眼睛，斜看時比較清楚")]
     public bool faceEye = true;
+    [Tooltip("被 Boss 觸手抓住時，HUD 畫在最上層：觸手纏在身邊 0.5 m，HUD 在 0.8 m，不這樣會整個被觸手擋住")]
+    public bool onTopWhenGrabbed = true;
 
     [Header("金錢區（左上）── 位置相對頭盔相機（公尺）：X 負 = 左、Y 正 = 上、Z = 距離")]
     public bool showMoneyPanel = true;
@@ -156,6 +158,7 @@ public class PlayerHUD : MonoBehaviour
         if (boundGameManager) boundGameManager.OnStateChanged -= OnGameStateChanged;
         if (moneyCanvas) Destroy(moneyCanvas.gameObject);
         if (healthCanvas) Destroy(healthCanvas.gameObject);
+        foreach (var m in onTopMaterials.Values) if (m) Destroy(m);
         if (Instance == this) Instance = null;
     }
 
@@ -281,11 +284,60 @@ public class PlayerHUD : MonoBehaviour
         if (!moneyCanvas) return;
         UpdateTimer();
         ApplyLook();
+        UpdateOnTop();
 
         trailRatio = trailRatio > shownRatio
             ? Mathf.MoveTowards(trailRatio, shownRatio, healthTrailSpeed * Time.deltaTime)
             : shownRatio;
         SetBar(trailRect, trailRatio);
+    }
+
+    // ── 被抓住時畫在最上層 ──
+    // 只在被抓的期間開：平常也開的話，HUD 會疊在拿到面前的選單、圖鑑上面
+    const float OnTopLinger = 0.6f;   // 放開後觸手還在旁邊收回去，多留一下
+    bool onTop;
+    float onTopUntil;
+    readonly System.Collections.Generic.Dictionary<Graphic, Material> normalMaterials = new System.Collections.Generic.Dictionary<Graphic, Material>();
+    readonly System.Collections.Generic.Dictionary<Material, Material> onTopMaterials = new System.Collections.Generic.Dictionary<Material, Material>();
+
+    void UpdateOnTop()
+    {
+        if (onTopWhenGrabbed && BossAttacks.PlayerGrabbed) onTopUntil = Time.time + OnTopLinger;
+        bool want = Time.time < onTopUntil;
+        if (want == onTop) return;
+        onTop = want;
+
+        foreach (var canvas in new[] { moneyCanvas, healthCanvas })
+        {
+            if (!canvas) continue;
+            foreach (var g in canvas.GetComponentsInChildren<Graphic>(true))
+            {
+                if (g is TMP_SubMeshUI) continue;
+                var text = g as TMP_Text;
+                if (want)
+                {
+                    var normal = text ? text.fontSharedMaterial : g.material;
+                    if (!normal) continue;
+                    normalMaterials[g] = normal;
+                    if (text) text.fontSharedMaterial = OnTopCopy(normal); else g.material = OnTopCopy(normal);
+                }
+                else if (normalMaterials.TryGetValue(g, out var normal))
+                {
+                    if (text) text.fontSharedMaterial = normal; else g.material = normal;
+                }
+            }
+        }
+        if (!want) normalMaterials.Clear();
+    }
+
+    Material OnTopCopy(Material src)
+    {
+        if (onTopMaterials.TryGetValue(src, out var m) && m) return m;
+        m = new Material(src) { name = src.name + " (HUD OnTop)" };
+        m.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);   // 不管前面有沒有東西都畫
+        m.renderQueue = 4001;   // 在「四周變暗」（4000）之後畫，血條不會跟著變暗
+        onTopMaterials[src] = m;
+        return m;
     }
 
     void ApplyLook()

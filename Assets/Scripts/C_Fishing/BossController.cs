@@ -31,6 +31,8 @@ public class BossController : MonoBehaviour, IDamageable
 
     [Header("血量（Boss 血量只看這裡；稀有度資料的「傳說」血量 Boss 不會用）")]
     public int maxHp = 100;
+    [Tooltip("挑戰模式召喚的 Boss，血量乘幾倍")]
+    public float challengeHpScale = 1.5f;
     [Tooltip("被打中時閃紅幾秒")]
     public float hitFlashTime = 0.15f;
 
@@ -73,6 +75,8 @@ public class BossController : MonoBehaviour, IDamageable
     public float bodyHitboxBelowWater = 3f;
     [Tooltip("血條再往上抬多少（模型單位，會乘上 Model Scale）")]
     public float hpBarExtraHeight = 1f;
+    [Tooltip("觸手判定的粗細倍率：1 = 跟模型一樣粗。覺得太難打中就調大（例如 1.3）")]
+    [Range(0.5f, 2f)] public float tentacleHitboxScale = 1f;
     CapsuleCollider headCollider, bodyHitbox;
     [Tooltip("備用的 Animator Controller（SMC_Boss.controller）：Animator 上的 Controller 不見時自動補上，避免 Boss 變成綁定姿勢、動畫全部失效")]
     public RuntimeAnimatorController animatorController;
@@ -254,6 +258,7 @@ public class BossController : MonoBehaviour, IDamageable
     void Awake()
     {
         Active = this;
+        if (SettingsManager.IsChallengeMode) maxHp = Mathf.Max(1, Mathf.RoundToInt(maxHp * challengeHpScale));   // 只改場上這一隻，不會動到 Prefab
         CurrentHp = maxHp;
         if (stripModelCameras) StripModelExtras();
         renderers = GetComponentsInChildren<Renderer>();
@@ -297,6 +302,7 @@ public class BossController : MonoBehaviour, IDamageable
         top += hpBarExtraHeight * ModelScale;
         hpBar = FeedbackFX.CreateBossBar(this, top, Mathf.Max(b.size.x, b.size.z));
         BuildBodyHitbox();
+        BuildTentacleHitboxes();
     }
 
     WorldHealthBar hpBar;
@@ -324,6 +330,54 @@ public class BossController : MonoBehaviour, IDamageable
     }
 
     // ── 身體判定：從水面下到頭部的直立柱子（Trigger，不會擋住玩家或武器的物理） ──
+    // ── 觸手判定 ──
+    // 每一節觸手的半徑（模型單位，從 SMC_Boss.fbx 的頂點量出來的，根部 → 尖端）。換模型的話要重量
+    static readonly float[] TentacleRadius6 = { 1.20f, 1.06f, 0.89f, 0.71f, 0.53f, 0.40f };                                            // T1~T7
+    static readonly float[] TentacleRadius12 = { 1.24f, 1.18f, 1.08f, 1.02f, 0.91f, 0.84f, 0.76f, 0.66f, 0.56f, 0.48f, 0.37f, 0.30f };  // T8（抓人那條）
+
+    // 8 條觸手每一節都放一個膠囊 Trigger，掛在骨頭上跟著動畫動。
+    // 沒有這個的話只有頭打得到，武器會直接穿過觸手
+    // （T8 尖端 4 節 Prefab 上本來就有，沿用；T8 整條另外有 BossTentacleHitbox，被抓住時改算掙脫次數）
+    void BuildTentacleHitboxes()
+    {
+        var bones = new System.Collections.Generic.Dictionary<string, Transform>();
+        foreach (var t in GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
+        var attacks = GetComponent<BossAttacks>();
+        int layer = headCollider ? headCollider.gameObject.layer : gameObject.layer;
+
+        int n = 0;
+        for (int arm = 1; arm <= 8; arm++)
+        {
+            float[] radius = arm == 8 ? TentacleRadius12 : TentacleRadius6;
+            for (int j = 0; j < radius.Length; j++)
+            {
+                if (!bones.TryGetValue($"T{arm}_{j}", out var bone)) continue;
+                if (!bone.TryGetComponent(out CapsuleCollider cap))
+                {
+                    // 骨頭的本地 +Y 是往尖端的方向；最後一節沒有下一根骨頭，用模型量出來的長度
+                    float length = bones.TryGetValue($"T{arm}_{j + 1}", out var next) ? next.localPosition.magnitude : (arm == 8 ? 1.7f : 2.8f);
+                    float r = radius[j] * tentacleHitboxScale;
+                    cap = bone.gameObject.AddComponent<CapsuleCollider>();
+                    cap.isTrigger = true;   // 只給武器判定，不會推開玩家
+                    cap.direction = 1;
+                    cap.center = new Vector3(0f, length * 0.5f, 0f);
+                    cap.radius = r;
+                    cap.height = length + r * 2f;
+                    bone.gameObject.layer = layer;
+                }
+                if (arm == 8 && attacks) attacks.RegisterHoldingTentacle(bone.gameObject);
+                n++;
+            }
+        }
+        if (n == 0) { Debug.LogWarning("[Boss] 找不到觸手骨頭（T1_0 ~ T8_11），觸手沒有判定，只有頭打得到", this); return; }
+
+        // 有 Rigidbody 的話，會動的碰撞體在物理引擎裡便宜很多（不然每幀都當成「靜態物件被搬動」）
+        if (!TryGetComponent(out Rigidbody rb)) rb = gameObject.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+        Debug.Log($"[Boss] 觸手判定：{n} 節");
+    }
+
     void BuildBodyHitbox()
     {
         foreach (var c in GetComponentsInChildren<CapsuleCollider>(true))

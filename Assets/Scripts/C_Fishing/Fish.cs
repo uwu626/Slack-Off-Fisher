@@ -45,6 +45,21 @@ public class Fish : MonoBehaviour, IDamageable
     [Tooltip("每秒最多轉幾度。魚一定往「頭」的方向游，要掉頭時會邊游邊轉（不會倒退）")]
     public float turnSpeed = 150f;
 
+    [Header("挑戰模式（設定選單切換）")]
+    [Tooltip("游速再乘幾倍（逃跑也會跟著變快）")]
+    public float challengeSpeedScale = 2f;
+    [Tooltip("轉彎速度乘幾倍")]
+    public float challengeTurnScale = 1.6f;
+    [Tooltip("游動範圍乘幾倍（越大越不會在原地打轉）")]
+    public float challengeWanderScale = 2f;
+    [Tooltip("存留時間乘幾倍。普通魚 3 滴血、魚叉一次扣 1，魚又快又會逃，不加長會來不及打死")]
+    public float challengeLifetimeScale = 2f;
+    [Tooltip("浮出水面的間隔乘幾倍、露背時間乘幾倍（越難看到魚）")]
+    public float challengeSurfaceIntervalScale = 1.8f;
+    [Range(0.1f, 1f)] public float challengeSurfaceDurationScale = 0.5f;
+    static bool Challenge => SettingsManager.IsChallengeMode;
+    float WanderRadius => wanderRadius * (Challenge ? challengeWanderScale : 1f);
+
     [Header("受傷表現")]
     [Tooltip("被打中後受驚逃跑的速度倍率與時間")]
     public float fleeSpeedMultiplier = 3f;
@@ -69,7 +84,7 @@ public class Fish : MonoBehaviour, IDamageable
     public float despawnShrinkTime = 0.5f;
 
     [Header("模型方向")]
-    [Tooltip("自動把模型最長的水平方向轉到前進方向（Z）。頭尾相反的話到 FishData 調 Model Yaw Offset = 180")]
+    [Tooltip("只用在「稀有度共用模型」：自動把最長的水平方向轉到前進方向（Z）。\n魚種自己的模型不看這個，方向以模型檔為準，不對就到 FishData 調 Model Yaw Offset")]
     public bool autoAlignLongAxis = true;
 
     [Header("魚種總表（舊流程：生成時沒指定魚種，就在擊殺時從這裡抽）")]
@@ -155,15 +170,9 @@ public class Fish : MonoBehaviour, IDamageable
             var model = Instantiate(modelPrefab, transform);
             modelRoot = model.transform;
             model.transform.localPosition = Vector3.zero;
-            model.transform.localRotation = Quaternion.identity;
             model.transform.localScale = Vector3.one * scale;
-
-            if (autoAlignLongAxis)
-            {
-                Bounds b0 = CalcBounds(model);
-                if (b0.size.x > b0.size.z) model.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-            }
-            model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f) * model.transform.localRotation;
+            bool ownModel = species && species.modelPrefab;
+            OrientModel(model, modelPrefab, yaw, autoAlignLongAxis && !ownModel);
 
             FitCollider(model);
             transform.rotation = spawnRot;
@@ -176,6 +185,24 @@ public class Fish : MonoBehaviour, IDamageable
         }
 
         renderers = GetComponentsInChildren<Renderer>();
+    }
+
+    /// <summary>
+    /// 把魚模型轉到「頭朝父物件的 +Z」。呼叫時父物件的世界旋轉要是 identity（才量得準長寬）。
+    /// 注意：glb 的根物件本身就帶著 Blender 匯出的旋轉（把歪的網格轉正用的），一定要從它開始疊，
+    ///       設成 identity 會讓魚歪 30~60 度、甚至倒著或側著游
+    /// alignLongAxis 對魚種模型不要開：Renderer.bounds 是「外框盒」不是實際形狀，網格歪著時長寬會量錯、多轉 90 度
+    /// </summary>
+    public static void OrientModel(GameObject model, GameObject prefab, float yaw, bool alignLongAxis = false)
+    {
+        Quaternion rot = prefab.transform.localRotation;
+        model.transform.localRotation = rot;
+        if (alignLongAxis)
+        {
+            Bounds b = CalcBounds(model);
+            if (b.size.x > b.size.z) rot = Quaternion.Euler(0f, 90f, 0f) * rot;
+        }
+        model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f) * rot;
     }
 
     static Bounds CalcBounds(GameObject go)
@@ -206,7 +233,7 @@ public class Fish : MonoBehaviour, IDamageable
         if (Rarity == null || gone) return;
 
         age += Time.deltaTime;
-        if (age >= lifetime) { Despawn(); return; }
+        if (age >= lifetime * (Challenge ? challengeLifetimeScale : 1f)) { Despawn(); return; }
 
         if (!surfacing && Time.time >= nextSurfaceTime && Time.time >= fleeUntil) StartCoroutine(SurfaceRoutine());
         Swim();
@@ -231,11 +258,11 @@ public class Fish : MonoBehaviour, IDamageable
                 // 先轉頭、再往「頭的方向」前進：目標在背後時會繞一個小彎掉頭，不會尾巴帶著身體倒退
                 Vector3 dir = toTarget.normalized;
                 bool fleeing = Time.time < fleeUntil;
-                float speed = Rarity.swimSpeed * speedMultiplier * (fleeing ? fleeSpeedMultiplier : 1f);
+                float speed = Rarity.swimSpeed * speedMultiplier * (Challenge ? challengeSpeedScale : 1f) * (fleeing ? fleeSpeedMultiplier : 1f);
                 Vector3 fwd = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
                 if (fwd.sqrMagnitude < 0.0001f) fwd = dir;
                 fwd.Normalize();
-                Vector3 newFwd = Vector3.RotateTowards(fwd, dir, turnSpeed * (fleeing ? 2f : 1f) * Mathf.Deg2Rad * Time.deltaTime, 0f);
+                Vector3 newFwd = Vector3.RotateTowards(fwd, dir, turnSpeed * (Challenge ? challengeTurnScale : 1f) * (fleeing ? 2f : 1f) * Mathf.Deg2Rad * Time.deltaTime, 0f);
                 float align = Mathf.Clamp01(Vector3.Dot(newFwd, dir));     // 頭還沒對準就游慢一點
                 pos += newFwd * speed * Mathf.Lerp(0.25f, 1f, align) * Time.deltaTime;
                 if (!jumping) transform.rotation = Quaternion.LookRotation(newFwd);
@@ -250,7 +277,7 @@ public class Fish : MonoBehaviour, IDamageable
 
     void ScheduleSurface()
     {
-        nextSurfaceTime = Time.time + surfaceInterval * UnityEngine.Random.Range(0.6f, 1.4f);
+        nextSurfaceTime = Time.time + surfaceInterval * (Challenge ? challengeSurfaceIntervalScale : 1f) * UnityEngine.Random.Range(0.6f, 1.4f);
     }
 
     // 身體中心在 y 時，露出水面的比例剛好是 surfaceExposure 的高度差
@@ -275,7 +302,8 @@ public class Fish : MonoBehaviour, IDamageable
         if (jump && !IsDead && !gone) yield return Jump(up);
         else
         {
-            for (float t = 0f; t < surfaceDuration && !IsDead && !gone && Time.time >= fleeUntil; t += Time.deltaTime) yield return null;
+            float stay = surfaceDuration * (Challenge ? challengeSurfaceDurationScale : 1f);
+            for (float t = 0f; t < stay && !IsDead && !gone && Time.time >= fleeUntil; t += Time.deltaTime) yield return null;
         }
 
         // 沉回去
@@ -336,7 +364,7 @@ public class Fish : MonoBehaviour, IDamageable
         float radius = Mathf.Min(BodyHalfExtents.x, BodyHalfExtents.z);
         for (int i = 0; i < 8; i++)
         {
-            Vector2 r = UnityEngine.Random.insideUnitCircle * wanderRadius;
+            Vector2 r = UnityEngine.Random.insideUnitCircle * WanderRadius;
             Vector3 target = home + new Vector3(r.x, 0f, r.y);
             if (!avoidTerrain ||
                 (SeaArea.IsOpenWater(target + up, BodyHalfExtents) &&
@@ -387,7 +415,7 @@ public class Fish : MonoBehaviour, IDamageable
             if (!modelRoot) yield break;
             float k = 1f - t;
             modelRoot.localScale = modelBaseScale * (1f + hitPunchScale * k * k);
-            modelRoot.localRotation = baseRot * Quaternion.Euler(0f, Mathf.Sin(t * 40f) * hitShakeAngle * k, 0f);
+            modelRoot.localRotation = Quaternion.Euler(0f, Mathf.Sin(t * 40f) * hitShakeAngle * k, 0f) * baseRot;
             yield return null;
         }
         if (modelRoot) { modelRoot.localScale = modelBaseScale; modelRoot.localRotation = baseRot; }
@@ -396,12 +424,23 @@ public class Fish : MonoBehaviour, IDamageable
     // 受驚：往離玩家遠的方向衝一段
     void Flee()
     {
-        fleeUntil = Time.time + fleeDuration;
         var cam = Camera.main;
-        Vector3 away = cam ? transform.position - cam.transform.position : transform.forward;
+        FleeAlong(cam ? transform.position - cam.transform.position : transform.forward);
+    }
+
+    /// <summary>挑戰模式：武器落在旁邊，往反方向逃（Projectile 呼叫）</summary>
+    public void Scare(Vector3 from)
+    {
+        if (IsDead || gone || Rarity == null) return;
+        FleeAlong(transform.position - from);
+    }
+
+    void FleeAlong(Vector3 away)
+    {
+        fleeUntil = Time.time + fleeDuration;
         away.y = 0f;
         if (away.sqrMagnitude < 0.01f) away = transform.forward;
-        Vector3 target = transform.position + away.normalized * (wanderRadius * fleeDistance);
+        Vector3 target = transform.position + away.normalized * (WanderRadius * fleeDistance);
         Vector3 up = Vector3.up * BodyCenterOffsetY;
         if (!avoidTerrain || (SeaArea.IsOpenWater(target + up, BodyHalfExtents) &&
                               SeaArea.IsPathClear(transform.position + up, target + up, Mathf.Min(BodyHalfExtents.x, BodyHalfExtents.z))))

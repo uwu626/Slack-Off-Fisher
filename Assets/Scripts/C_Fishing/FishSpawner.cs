@@ -39,6 +39,9 @@ public class FishSpawner : MonoBehaviour
     public int maxFish = 5;                  // 場上最多幾條魚
     [Tooltip("全部魚的游速倍率：1 = RarityData 原本的速度（普通 1.5 / 稀有 1.2 / 史詩 1 / BOSS 0.8 m/s），0.5 = 一半")]
     [Range(0f, 2f)] public float swimSpeedMultiplier = 0.5f;
+    [Tooltip("挑戰模式場上最多幾條魚")]
+    public int challengeMaxFish = 8;
+    int MaxFish => SettingsManager.IsChallengeMode ? Mathf.Min(maxFish, challengeMaxFish) : maxFish;
     public float spawnInterval = 2f;         // 每隔幾秒檢查一次要不要補魚
     [Tooltip("場上的魚少於這個比例時（開場、Boss 戰結束後海裡是空的），改用下面的快速間隔補魚，不用等很久")]
     [Range(0f, 1f)] public float fastFillBelow = 0.5f;
@@ -82,12 +85,12 @@ public class FishSpawner : MonoBehaviour
     {
         if (BossController.Active) { timer = 0f; return; }   // Boss 戰期間不生魚
         alive.RemoveAll(f => f == null || f.IsDead);
-        bool lowOnFish = alive.Count < maxFish * fastFillBelow;
+        bool lowOnFish = alive.Count < MaxFish * fastFillBelow;
         timer += Time.deltaTime;
         if (timer < (lowOnFish ? fastFillInterval : spawnInterval)) return;
         timer = 0f;
 
-        if (alive.Count < maxFish) SpawnOne();
+        if (alive.Count < MaxFish) SpawnOne();
     }
 
     Rarity RollRarityForStage(int stage)
@@ -153,7 +156,7 @@ public class FishSpawner : MonoBehaviour
         fish.OnKilled += Remove;
         fish.OnDespawned += Remove;
 
-        Debug.Log($"[Spawner] 生成 {(species ? species.displayName : rarityEnum.ToString())}（{rarityEnum}，場上 {alive.Count}/{maxFish} 條）");
+        Debug.Log($"[Spawner] 生成 {(species ? species.displayName : rarityEnum.ToString())}（{rarityEnum}，場上 {alive.Count}/{MaxFish} 條）");
     }
 
     void Remove(Fish fish) => alive.Remove(fish);
